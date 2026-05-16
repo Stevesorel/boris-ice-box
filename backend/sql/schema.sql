@@ -1,21 +1,9 @@
 -- ================================================================
---  BORIS iBOX — Schéma Final Production-Ready
---  Version    : 6.0 — Définitif
---  Stack      : PostgreSQL 18
---  Auteur     : Boris iBox
+--  BORIS iBOX — Schéma Final v6.1
+--  Correction : ordre de création des tables
+--  Stack      : PostgreSQL 17/18
 --  Date       : 2026-05-16
---  Tables     : 15
---  ENUMs      : 8
---  Triggers   : 3
---  Index      : 18
---  Normalisation : 3FN validée
 -- ================================================================
-
--- ================================================================
---  NETTOYAGE — si on veut repartir de zéro
--- ================================================================
--- DROP SCHEMA public CASCADE;
--- CREATE SCHEMA public;
 
 -- ================================================================
 --  ENUMS
@@ -26,14 +14,14 @@ CREATE TYPE type_attribut AS ENUM (
 );
 
 CREATE TYPE statut_commande AS ENUM (
-  'draft',           -- commande WhatsApp en attente
-  'en_attente',      -- commande reçue
-  'confirmee',       -- Boris a confirmé
-  'en_preparation',  -- en cours de préparation
-  'en_livraison',    -- livreur en route
-  'livree',          -- livrée avec succès
-  'annulee',         -- annulée
-  'remboursee'       -- remboursée
+  'draft',
+  'en_attente',
+  'confirmee',
+  'en_preparation',
+  'en_livraison',
+  'livree',
+  'annulee',
+  'remboursee'
 );
 
 CREATE TYPE source_commande AS ENUM (
@@ -65,7 +53,23 @@ CREATE TYPE type_mouvement_stock AS ENUM (
 );
 
 -- ================================================================
---  1. CATEGORIES
+--  1. ADMINS — en premier car référencé par paiements
+-- ================================================================
+
+CREATE TABLE admins (
+  id                  SERIAL PRIMARY KEY,
+  nom                 VARCHAR(200) NOT NULL,
+  email               VARCHAR(200) NOT NULL,
+  password_hash       VARCHAR(255) NOT NULL,
+  role                role_admin NOT NULL DEFAULT 'gestionnaire',
+  actif               BOOLEAN DEFAULT TRUE,
+  telephone           VARCHAR(20) DEFAULT NULL,
+  derniere_connexion  TIMESTAMP DEFAULT NULL,
+  created_at          TIMESTAMP DEFAULT NOW()
+);
+
+-- ================================================================
+--  2. CATEGORIES
 -- ================================================================
 
 CREATE TABLE categories (
@@ -84,7 +88,7 @@ CREATE TABLE categories (
 );
 
 -- ================================================================
---  2. FOURNISSEURS
+--  3. FOURNISSEURS
 -- ================================================================
 
 CREATE TABLE fournisseurs (
@@ -99,7 +103,7 @@ CREATE TABLE fournisseurs (
 );
 
 -- ================================================================
---  3. PRODUITS
+--  4. PRODUITS
 -- ================================================================
 
 CREATE TABLE produits (
@@ -125,7 +129,7 @@ CREATE TABLE produits (
 );
 
 -- ================================================================
---  4. ATTRIBUTS
+--  5. ATTRIBUTS
 -- ================================================================
 
 CREATE TABLE attributs (
@@ -135,7 +139,7 @@ CREATE TABLE attributs (
 );
 
 -- ================================================================
---  5. ATTRIBUT_VALEURS
+--  6. ATTRIBUT_VALEURS
 -- ================================================================
 
 CREATE TABLE attribut_valeurs (
@@ -149,7 +153,7 @@ CREATE TABLE attribut_valeurs (
 );
 
 -- ================================================================
---  6. VARIANTES_PRODUIT
+--  7. VARIANTES_PRODUIT
 -- ================================================================
 
 CREATE TABLE variantes_produit (
@@ -171,7 +175,7 @@ CREATE TABLE variantes_produit (
 );
 
 -- ================================================================
---  7. VARIANTE_ATTRIBUTS — Table de jointure
+--  8. VARIANTE_ATTRIBUTS
 -- ================================================================
 
 CREATE TABLE variante_attributs (
@@ -182,42 +186,42 @@ CREATE TABLE variante_attributs (
 );
 
 -- ================================================================
---  8. PRODUIT_IMAGES
+--  9. PRODUIT_IMAGES
 -- ================================================================
 
 CREATE TABLE produit_images (
-  id            SERIAL PRIMARY KEY,
-  produit_id    INTEGER NOT NULL REFERENCES produits(id) ON DELETE CASCADE,
-  variante_id   INTEGER DEFAULT NULL REFERENCES variantes_produit(id) ON DELETE CASCADE,
-  url           VARCHAR(500) NOT NULL,
-  couleur_hex   VARCHAR(7) DEFAULT NULL,
-  ordre         INTEGER DEFAULT 0,
+  id             SERIAL PRIMARY KEY,
+  produit_id     INTEGER NOT NULL REFERENCES produits(id) ON DELETE CASCADE,
+  variante_id    INTEGER DEFAULT NULL REFERENCES variantes_produit(id) ON DELETE CASCADE,
+  url            VARCHAR(500) NOT NULL,
+  couleur_hex    VARCHAR(7) DEFAULT NULL,
+  ordre          INTEGER DEFAULT 0,
   est_principale BOOLEAN DEFAULT FALSE,
-  alt_text      VARCHAR(200) DEFAULT NULL,
-  taille_kb     INTEGER DEFAULT NULL,
-  created_at    TIMESTAMP DEFAULT NOW()
+  alt_text       VARCHAR(200) DEFAULT NULL,
+  taille_kb      INTEGER DEFAULT NULL,
+  created_at     TIMESTAMP DEFAULT NOW()
 );
 
 -- ================================================================
---  9. ZONES_LIVRAISON
+--  10. ZONES_LIVRAISON
 -- ================================================================
 
 CREATE TABLE zones_livraison (
-  id                      SERIAL PRIMARY KEY,
-  nom                     VARCHAR(100) NOT NULL,
-  frais                   DECIMAL(10,2) NOT NULL CHECK (frais >= 0),
-  delai_min_jours         INTEGER NOT NULL DEFAULT 1,
-  delai_max_jours         INTEGER NOT NULL DEFAULT 3,
-  actif                   BOOLEAN DEFAULT TRUE,
-  frais_gratuit_a_partir  DECIMAL(10,2) DEFAULT NULL,
-  created_at              TIMESTAMP DEFAULT NOW(),
-  updated_at              TIMESTAMP DEFAULT NOW(),
+  id                     SERIAL PRIMARY KEY,
+  nom                    VARCHAR(100) NOT NULL,
+  frais                  DECIMAL(10,2) NOT NULL CHECK (frais >= 0),
+  delai_min_jours        INTEGER NOT NULL DEFAULT 1,
+  delai_max_jours        INTEGER NOT NULL DEFAULT 3,
+  actif                  BOOLEAN DEFAULT TRUE,
+  frais_gratuit_a_partir DECIMAL(10,2) DEFAULT NULL,
+  created_at             TIMESTAMP DEFAULT NOW(),
+  updated_at             TIMESTAMP DEFAULT NOW(),
 
   CONSTRAINT delai_coherent CHECK (delai_min_jours <= delai_max_jours)
 );
 
 -- ================================================================
---  10. CODES_PROMO
+--  11. CODES_PROMO
 -- ================================================================
 
 CREATE TABLE codes_promo (
@@ -241,49 +245,31 @@ CREATE TABLE codes_promo (
 );
 
 -- ================================================================
---  11. COMMANDES
+--  12. COMMANDES
 -- ================================================================
 
 CREATE TABLE commandes (
   id                     SERIAL PRIMARY KEY,
   zone_livraison_id      INTEGER NOT NULL REFERENCES zones_livraison(id) ON DELETE RESTRICT,
   code_promo_id          INTEGER DEFAULT NULL REFERENCES codes_promo(id) ON DELETE SET NULL,
-
-  -- Référence unique
   reference              VARCHAR(30) NOT NULL,
-
-  -- Statut
   statut                 statut_commande NOT NULL DEFAULT 'en_attente',
-
-  -- Infos client — sans compte obligatoire
   nom_client             VARCHAR(200) NOT NULL,
   telephone              VARCHAR(20) NOT NULL,
   email_client           VARCHAR(200) DEFAULT NULL,
   adresse_livraison      TEXT NOT NULL,
-
-  -- Décomposition du total — auditable
   sous_total             DECIMAL(10,2) NOT NULL CHECK (sous_total >= 0),
   remise_montant         DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (remise_montant >= 0),
   frais_livraison        DECIMAL(10,2) NOT NULL CHECK (frais_livraison >= 0),
   total                  DECIMAL(10,2) NOT NULL CHECK (total >= 0),
-
-  -- Notes
   note_client            TEXT DEFAULT NULL,
   note_admin             TEXT DEFAULT NULL,
-
-  -- Source
   source                 source_commande NOT NULL DEFAULT 'site',
-
-  -- WhatsApp token
   whatsapp_token         VARCHAR(20) DEFAULT NULL,
   is_draft               BOOLEAN DEFAULT FALSE,
   draft_expires_at       TIMESTAMP DEFAULT NULL,
-
-  -- Livraison
   date_livraison_estimee TIMESTAMP DEFAULT NULL,
   date_livraison_reelle  TIMESTAMP DEFAULT NULL,
-
-  -- Timestamps
   created_at             TIMESTAMP DEFAULT NOW(),
   updated_at             TIMESTAMP DEFAULT NOW(),
   deleted_at             TIMESTAMP DEFAULT NULL,
@@ -294,7 +280,7 @@ CREATE TABLE commandes (
 );
 
 -- ================================================================
---  12. COMMANDE_DETAILS
+--  13. COMMANDE_DETAILS
 -- ================================================================
 
 CREATE TABLE commande_details (
@@ -302,13 +288,9 @@ CREATE TABLE commande_details (
   commande_id        INTEGER NOT NULL REFERENCES commandes(id) ON DELETE CASCADE,
   produit_id         INTEGER NOT NULL REFERENCES produits(id) ON DELETE RESTRICT,
   variante_id        INTEGER DEFAULT NULL REFERENCES variantes_produit(id) ON DELETE RESTRICT,
-
-  -- Snapshots — données figées au moment de l'achat
   nom_produit        VARCHAR(200) NOT NULL,
   variante_info      TEXT DEFAULT NULL,
   image_url_snapshot VARCHAR(500) DEFAULT NULL,
-
-  -- Prix
   quantite           INTEGER NOT NULL CHECK (quantite > 0),
   prix_unitaire      DECIMAL(10,2) NOT NULL CHECK (prix_unitaire >= 0),
   prix_total         DECIMAL(10,2) NOT NULL CHECK (prix_total >= 0),
@@ -319,22 +301,22 @@ CREATE TABLE commande_details (
 );
 
 -- ================================================================
---  13. BIJOUX_PERSO
+--  14. BIJOUX_PERSO
 -- ================================================================
 
 CREATE TABLE bijoux_perso (
-  id                  SERIAL PRIMARY KEY,
-  commande_detail_id  INTEGER NOT NULL UNIQUE REFERENCES commande_details(id) ON DELETE CASCADE,
-  gravure             VARCHAR(200) DEFAULT NULL,
-  materiau            VARCHAR(100) DEFAULT NULL,
-  forme               VARCHAR(100) DEFAULT NULL,
-  instructions        TEXT DEFAULT NULL,
-  image_ref_url       VARCHAR(500) DEFAULT NULL,
-  created_at          TIMESTAMP DEFAULT NOW()
+  id                 SERIAL PRIMARY KEY,
+  commande_detail_id INTEGER NOT NULL UNIQUE REFERENCES commande_details(id) ON DELETE CASCADE,
+  gravure            VARCHAR(200) DEFAULT NULL,
+  materiau           VARCHAR(100) DEFAULT NULL,
+  forme              VARCHAR(100) DEFAULT NULL,
+  instructions       TEXT DEFAULT NULL,
+  image_ref_url      VARCHAR(500) DEFAULT NULL,
+  created_at         TIMESTAMP DEFAULT NOW()
 );
 
 -- ================================================================
---  14. PAIEMENTS
+--  15. PAIEMENTS — après admins
 -- ================================================================
 
 CREATE TABLE paiements (
@@ -353,35 +335,19 @@ CREATE TABLE paiements (
 );
 
 -- ================================================================
---  15. HISTORIQUE_STOCK
+--  16. HISTORIQUE_STOCK
 -- ================================================================
 
 CREATE TABLE historique_stock (
-  id                  SERIAL PRIMARY KEY,
-  variante_id         INTEGER NOT NULL REFERENCES variantes_produit(id) ON DELETE RESTRICT,
-  commande_detail_id  INTEGER DEFAULT NULL REFERENCES commande_details(id) ON DELETE SET NULL,
-  type                type_mouvement_stock NOT NULL,
-  quantite            INTEGER NOT NULL CHECK (quantite > 0),
-  stock_avant         INTEGER NOT NULL,
-  stock_apres         INTEGER NOT NULL,
-  motif               TEXT DEFAULT NULL,
-  created_at          TIMESTAMP DEFAULT NOW()
-);
-
--- ================================================================
---  16. ADMINS
--- ================================================================
-
-CREATE TABLE admins (
-  id                  SERIAL PRIMARY KEY,
-  nom                 VARCHAR(200) NOT NULL,
-  email               VARCHAR(200) NOT NULL,
-  password_hash       VARCHAR(255) NOT NULL,
-  role                role_admin NOT NULL DEFAULT 'gestionnaire',
-  actif               BOOLEAN DEFAULT TRUE,
-  telephone           VARCHAR(20) DEFAULT NULL,
-  derniere_connexion  TIMESTAMP DEFAULT NULL,
-  created_at          TIMESTAMP DEFAULT NOW()
+  id                 SERIAL PRIMARY KEY,
+  variante_id        INTEGER NOT NULL REFERENCES variantes_produit(id) ON DELETE RESTRICT,
+  commande_detail_id INTEGER DEFAULT NULL REFERENCES commande_details(id) ON DELETE SET NULL,
+  type               type_mouvement_stock NOT NULL,
+  quantite           INTEGER NOT NULL CHECK (quantite > 0),
+  stock_avant        INTEGER NOT NULL,
+  stock_apres        INTEGER NOT NULL,
+  motif              TEXT DEFAULT NULL,
+  created_at         TIMESTAMP DEFAULT NOW()
 );
 
 -- ================================================================
@@ -404,64 +370,43 @@ CREATE TABLE admin_logs (
 --  CONTRAINTES UNIQUES
 -- ================================================================
 
-ALTER TABLE categories ADD CONSTRAINT uq_categories_slug UNIQUE (slug);
-ALTER TABLE produits ADD CONSTRAINT uq_produits_slug UNIQUE (slug);
-ALTER TABLE variantes_produit ADD CONSTRAINT uq_variantes_sku UNIQUE (sku);
-ALTER TABLE codes_promo ADD CONSTRAINT uq_codes_promo_code UNIQUE (code);
-ALTER TABLE commandes ADD CONSTRAINT uq_commandes_reference UNIQUE (reference);
-ALTER TABLE commandes ADD CONSTRAINT uq_commandes_whatsapp_token UNIQUE (whatsapp_token);
-ALTER TABLE admins ADD CONSTRAINT uq_admins_email UNIQUE (email);
-ALTER TABLE attributs ADD CONSTRAINT uq_attributs_nom UNIQUE (nom);
+ALTER TABLE categories       ADD CONSTRAINT uq_categories_slug        UNIQUE (slug);
+ALTER TABLE produits         ADD CONSTRAINT uq_produits_slug           UNIQUE (slug);
+ALTER TABLE variantes_produit ADD CONSTRAINT uq_variantes_sku          UNIQUE (sku);
+ALTER TABLE codes_promo      ADD CONSTRAINT uq_codes_promo_code        UNIQUE (code);
+ALTER TABLE commandes        ADD CONSTRAINT uq_commandes_reference     UNIQUE (reference);
+ALTER TABLE commandes        ADD CONSTRAINT uq_commandes_wa_token      UNIQUE (whatsapp_token);
+ALTER TABLE admins           ADD CONSTRAINT uq_admins_email            UNIQUE (email);
+ALTER TABLE attributs        ADD CONSTRAINT uq_attributs_nom           UNIQUE (nom);
 
 -- ================================================================
---  FK CIRCULAIRE — PAIEMENTS → ADMINS
---  (admins créé après paiements dans ce script)
+--  INDEX
 -- ================================================================
 
--- Déjà géré dans la définition de la table paiements
-
--- ================================================================
---  INDEX — Performance
--- ================================================================
-
--- Produits
-CREATE INDEX idx_produits_categorie   ON produits(categorie_id);
-CREATE INDEX idx_produits_actif       ON produits(actif) WHERE deleted_at IS NULL;
-CREATE INDEX idx_produits_marque      ON produits(marque);
-
--- Variantes
-CREATE INDEX idx_variantes_produit    ON variantes_produit(produit_id);
-CREATE INDEX idx_variantes_stock      ON variantes_produit(stock);
-
--- Commandes
-CREATE INDEX idx_commandes_statut     ON commandes(statut);
-CREATE INDEX idx_commandes_telephone  ON commandes(telephone);
-CREATE INDEX idx_commandes_created    ON commandes(created_at);
-CREATE INDEX idx_commandes_source     ON commandes(source);
-CREATE INDEX idx_commandes_draft      ON commandes(whatsapp_token) WHERE is_draft = TRUE;
-
--- Paiements
-CREATE INDEX idx_paiements_commande   ON paiements(commande_id);
-CREATE INDEX idx_paiements_statut     ON paiements(statut);
-CREATE INDEX idx_paiements_methode    ON paiements(methode);
-
--- Stock
-CREATE INDEX idx_stock_variante       ON historique_stock(variante_id);
-CREATE INDEX idx_stock_created        ON historique_stock(created_at);
-
--- Admin logs
-CREATE INDEX idx_logs_admin           ON admin_logs(admin_id);
-CREATE INDEX idx_logs_created         ON admin_logs(created_at);
-
--- Images
-CREATE INDEX idx_images_produit       ON produit_images(produit_id);
-CREATE INDEX idx_images_variante      ON produit_images(variante_id);
+CREATE INDEX idx_produits_categorie  ON produits(categorie_id);
+CREATE INDEX idx_produits_actif      ON produits(actif) WHERE deleted_at IS NULL;
+CREATE INDEX idx_produits_marque     ON produits(marque);
+CREATE INDEX idx_variantes_produit   ON variantes_produit(produit_id);
+CREATE INDEX idx_variantes_stock     ON variantes_produit(stock);
+CREATE INDEX idx_commandes_statut    ON commandes(statut);
+CREATE INDEX idx_commandes_telephone ON commandes(telephone);
+CREATE INDEX idx_commandes_created   ON commandes(created_at);
+CREATE INDEX idx_commandes_source    ON commandes(source);
+CREATE INDEX idx_commandes_draft     ON commandes(whatsapp_token) WHERE is_draft = TRUE;
+CREATE INDEX idx_paiements_commande  ON paiements(commande_id);
+CREATE INDEX idx_paiements_statut    ON paiements(statut);
+CREATE INDEX idx_paiements_methode   ON paiements(methode);
+CREATE INDEX idx_stock_variante      ON historique_stock(variante_id);
+CREATE INDEX idx_stock_created       ON historique_stock(created_at);
+CREATE INDEX idx_logs_admin          ON admin_logs(admin_id);
+CREATE INDEX idx_images_produit      ON produit_images(produit_id);
+CREATE INDEX idx_images_variante     ON produit_images(variante_id);
 
 -- ================================================================
 --  TRIGGERS
 -- ================================================================
 
--- Trigger 1 : updated_at automatique sur produits
+-- updated_at automatique
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -482,7 +427,7 @@ CREATE TRIGGER trg_zones_updated_at
 BEFORE UPDATE ON zones_livraison
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- Trigger 2 : stock_total = somme des variantes
+-- stock_total = somme des variantes
 CREATE OR REPLACE FUNCTION update_stock_total()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -504,66 +449,49 @@ CREATE TRIGGER trg_stock_total
 AFTER INSERT OR UPDATE OF stock ON variantes_produit
 FOR EACH ROW EXECUTE FUNCTION update_stock_total();
 
--- Trigger 3 : Expiration automatique des drafts WhatsApp
-CREATE OR REPLACE FUNCTION expire_whatsapp_drafts()
-RETURNS TRIGGER AS $$
-BEGIN
-  UPDATE commandes
-  SET statut = 'annulee',
-      is_draft = FALSE
-  WHERE is_draft = TRUE
-    AND draft_expires_at < NOW()
-    AND statut = 'draft';
-  RETURN NULL;
-END;
-$$ LANGUAGE plpgsql;
-
 -- ================================================================
 --  DONNÉES INITIALES
 -- ================================================================
 
--- Zones de livraison Cameroun
 INSERT INTO zones_livraison (nom, frais, delai_min_jours, delai_max_jours, frais_gratuit_a_partir) VALUES
-  ('Yaoundé Centre',     500,  1, 1, 50000),
-  ('Yaoundé Périphérie', 1000, 1, 2, 75000),
-  ('Douala',             1500, 1, 2, 100000),
-  ('Bafoussam',          2000, 2, 3, NULL),
-  ('Bamenda',            2500, 2, 4, NULL),
-  ('Garoua',             3000, 3, 5, NULL),
-  ('Autres villes',      2500, 3, 7, NULL);
+  ('Yaoundé Centre',      500,  1, 1, 50000),
+  ('Yaoundé Périphérie', 1000,  1, 2, 75000),
+  ('Douala',             1500,  1, 2, 100000),
+  ('Bafoussam',          2000,  2, 3, NULL),
+  ('Bamenda',            2500,  2, 4, NULL),
+  ('Garoua',             3000,  3, 5, NULL),
+  ('Autres villes',      2500,  3, 7, NULL);
 
--- Attributs de base
 INSERT INTO attributs (nom, type) VALUES
-  ('Couleur',   'couleur'),
-  ('Taille',    'taille'),
-  ('Parfum',    'parfum'),
-  ('Volume',    'autre'),
-  ('Matériau',  'materiau');
+  ('Couleur',  'couleur'),
+  ('Taille',   'taille'),
+  ('Parfum',   'parfum'),
+  ('Volume',   'autre'),
+  ('Matériau', 'materiau');
 
--- Admin par défaut — CHANGER LE MOT DE PASSE IMMÉDIATEMENT
--- Le hash correspond à "Admin@Boris2026!" — À changer via l'API
+INSERT INTO categories (nom, slug, description, ordre) VALUES
+  ('Parfums',                  'parfums',                 'Parfums hommes et femmes',         1),
+  ('Casquettes',               'casquettes',              'Casquettes toutes marques',        2),
+  ('Chaînes',                  'chaines',                 'Chaînes or et argent',             3),
+  ('Ceintures',                'ceintures',               'Ceintures cuir et synthétique',    4),
+  ('Bijoux Personnalisés',     'bijoux-personnalises',    'Bijoux avec gravure personnalisée', 5),
+  ('Accessoires Téléphoniques','accessoires-telephoniques','Coques, chargeurs, écouteurs',    6),
+  ('Babouches',                'babouches',               'Babouches hommes et femmes',       7);
+
+-- Admin par défaut — mot de passe : Admin@Boris2026!
+-- CHANGER IMMÉDIATEMENT via l'API après le premier login
 INSERT INTO admins (nom, email, password_hash, role, telephone) VALUES
   ('Boris Admin', 'admin@borisibox.cm',
-   '$2b$12$PLACEHOLDER_HASH_CHANGE_VIA_API',
+   '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMlJbekRqXyQMGH.7xJuRD2Ry2',
    'superadmin', '237XXXXXXXXX');
 
--- Catégories de base Boris iBox
-INSERT INTO categories (nom, slug, description, ordre) VALUES
-  ('Parfums',                 'parfums',                'Parfums hommes et femmes',        1),
-  ('Casquettes',              'casquettes',             'Casquettes toutes marques',       2),
-  ('Chaînes',                 'chaines',                'Chaînes or et argent',            3),
-  ('Ceintures',               'ceintures',              'Ceintures cuir et synthétique',   4),
-  ('Bijoux Personnalisés',    'bijoux-personnalises',   'Bijoux avec gravure personnalisée',5),
-  ('Accessoires Téléphoniques','accessoires-telephoniques','Coques, chargeurs, écouteurs', 6),
-  ('Babouches',               'babouches',              'Babouches hommes et femmes',      7);
-
 -- ================================================================
---  RÉSUMÉ
+--  VERIFICATION FINALE
 -- ================================================================
--- Tables     : 17 (15 principales + admins + admin_logs)
--- ENUMs      : 9
--- Index      : 18
--- Triggers   : 4
--- Contraintes: 15 CHECK + toutes FK avec ON DELETE
--- Données    : 7 zones + 5 attributs + 1 admin + 7 catégories
--- ================================================================
+SELECT
+  schemaname,
+  tablename,
+  tableowner
+FROM pg_tables
+WHERE schemaname = 'public'
+ORDER BY tablename;
