@@ -1,59 +1,63 @@
-const express = require('express');
-const cors    = require('cors');
-const helmet  = require('helmet');
-const morgan  = require('morgan');
-const rateLimit = require('express-rate-limit');
-// require('dotenv').config();
-const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '../.env') });
-const app = express();
+const express    = require('express');
+const http       = require('http');
+const { Server } = require('socket.io');
+const cors       = require('cors');
+const path       = require('path');
+const db         = require('./models');
 
-// ── Middlewares globaux ──────────────────────
-app.use(helmet());
+const app    = express();
+const server = http.createServer(app);  // ← CRUCIAL : utiliser http.createServer
+
+// Socket.IO
+const io = new Server(server, {
+  cors: {
+    origin: [
+      'http://localhost:5173',
+      'http://localhost:5174',
+      'http://localhost:5175',
+      'http://localhost:5176'
+    ],
+    methods: ['GET', 'POST']
+  }
+});
+
+// Rendre io accessible dans les contrôleurs
+app.set('io', io);
+
+// Middleware
 app.use(cors());
-app.use(morgan('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// ── Rate limiting — anti-bruteforce ──────────
-const limiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  max: 100,
-  message: { success: false, message: 'Trop de requêtes. Réessaie dans 1 minute.' }
-});
-app.use('/api/', limiter);
+// Routes
+app.use('/api/auth',       require('./routes/auth.routes'));
+app.use('/api/categories', require('./routes/categorie.routes'));
+app.use('/api/produits',   require('./routes/produit.routes'));
+app.use('/api/commandes',  require('./routes/commande.routes'));
+app.use('/api/zones',      require('./routes/zone.routes'));
+app.use('/api/tracking',   require('./routes/tracking.routes'));
+app.use('/api/dashboard',  require('./routes/dashboard.routes'));
 
-// ── Routes ───────────────────────────────────
-// TODO: importer les routes ici
-app.get('/api/health', (req, res) => {
-  res.json({
-    success: true,
-    message: '⚡ Boris iBox API is alive',
-    version: '1.0.0',
-    timestamp: new Date().toISOString()
+// Socket.IO events
+io.on('connection', (socket) => {
+  console.log(`🔌 Client connecté : ${socket.id}`);
+
+  socket.on('join', (room) => {
+    socket.join(room);
+    console.log(`📥 ${socket.id} → room "${room}"`);
+  });
+
+  socket.on('disconnect', (reason) => {
+    console.log(`🔌 Client déconnecté : ${socket.id} (${reason})`);
   });
 });
 
-// ── 404 ──────────────────────────────────────
-app.use((req, res) => {
-  res.status(404).json({ success: false, message: 'Route introuvable' });
-});
-
-// ── Erreurs globales ─────────────────────────
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ success: false, message: 'Erreur serveur interne' });
-});
-
-// ── Démarrage ────────────────────────────────
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, async () => {
-  console.log(`\n⚡ Boris iBox API démarrée sur http://localhost:${PORT}`);
-
-  // Connexion PostgreSQL
-  require('./config/db');
-
-  // Connexion MinIO
-  const { initMinio } = require('./config/minio');
-  await initMinio();
+// Démarrer le serveur
+const PORT = process.env.PORT || 5000;
+server.listen(PORT, () => {  // ← server.listen, PAS app.listen
+  console.log(`✅ Serveur + Socket.IO sur le port ${PORT}`);
+  db.sequelize.sync({ alter: false }).then(() => {
+    console.log('✅ Base de données synchronisée');
+  });
 });
