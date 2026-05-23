@@ -1,30 +1,25 @@
+
 <template>
   <div class="merci-page">
     <div class="merci-page__container">
       
-      <!-- Carte de confirmation -->
       <div class="merci-card">
         
-        <!-- Icône animée -->
         <div class="merci-card__icon-wrap">
           <div class="merci-card__icon-circle"></div>
           <span class="merci-card__icon" aria-hidden="true">🎉</span>
         </div>
 
-        <!-- Titre -->
-        <h1 class="merci-card__title">Commande confirmée !</h1>
-        <p class="merci-card__desc">
-          Merci pour votre commande. Notre équipe la traitera dans les plus brefs délais.
-        </p>
+        <h1 class="merci-card__title">{{ $t('orderSuccess.title') }}</h1>
+        <p class="merci-card__desc">{{ $t('orderSuccess.desc') }}</p>
 
-        <!-- Référence -->
         <div v-if="reference" class="merci-card__ref">
-          <span class="merci-card__ref-label">Référence de commande</span>
+          <span class="merci-card__ref-label">{{ $t('orderSuccess.ref') }}</span>
           <strong class="merci-card__ref-value">{{ reference }}</strong>
           <button 
             class="merci-card__ref-copy" 
             @click="copyReference"
-            :title="copied ? 'Copié !' : 'Copier la référence'"
+            :title="copied ? $t('orderSuccess.copied') : $t('orderSuccess.copy')"
           >
             <svg v-if="!copied" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <rect x="5" y="5" width="9" height="9" rx="1"/><path d="M2 11V3H10"/>
@@ -35,26 +30,24 @@
           </button>
         </div>
 
-        <!-- Infos -->
         <div class="merci-card__infos">
           <div class="info-item">
             <span class="info-item__icon" aria-hidden="true">🚚</span>
             <div class="info-item__content">
-              <strong>Livraison en cours</strong>
-              <p>Vous recevrez un appel pour confirmer la livraison.</p>
+              <strong>{{ $t('orderSuccess.delivery') }}</strong>
+              <p>{{ $t('orderSuccess.deliveryDesc') }}</p>
             </div>
           </div>
           
           <div class="info-item">
             <span class="info-item__icon" aria-hidden="true">📞</span>
             <div class="info-item__content">
-              <strong>Besoin d'aide ?</strong>
-              <p>Contactez-nous au <a href="tel:+2376XXXXXXXX">+237 6XX XXX XXX</a></p>
+              <strong>{{ $t('orderSuccess.help') }}</strong>
+              <p>{{ $t('orderSuccess.helpDesc') }} <a href="tel:+2376XXXXXXXX">+237 6XX XXX XXX</a></p>
             </div>
           </div>
         </div>
 
-        <!-- Actions -->
         <div class="merci-card__actions">
           <router-link 
             v-if="reference"
@@ -64,21 +57,21 @@
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <rect x="1" y="3" width="16" height="12" rx="2"/><path d="M6 9H12M9 6V12"/>
             </svg>
-            Suivre ma commande
+            {{ $t('orderSuccess.track') }}
           </router-link>
           
           <router-link to="/boutique" class="merci-card__btn merci-card__btn--accent">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <path d="M3 3H5L6 7M6 7H15L13 13H5L6 7Z"/><circle cx="7" cy="16" r="1.5"/><circle cx="14" cy="16" r="1.5"/>
             </svg>
-            Continuer les achats
+            {{ $t('orderSuccess.continue') }}
           </router-link>
           
           <router-link to="/" class="merci-card__btn merci-card__btn--outline">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <path d="M2 9L9 2L16 9"/><path d="M4 7V16H8V12H10V16H14V7"/>
             </svg>
-            Retour à l'accueil
+            {{ $t('orderSuccess.home') }}
           </router-link>
         </div>
       </div>

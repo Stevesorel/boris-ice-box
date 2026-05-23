@@ -1,0 +1,321 @@
+=== Personnalisation.vue ===
+<template>
+<section>
+
+ <h1 style="text-align:center; align-self:center"> Page de personnalisation en revision ! ce sera disponible d'ici peu </h1>
+
+</section>
+
+</template>
+
+<style scoped>
+
+section
+{
+    min-height: 70vh;
+    display:flex;
+    justify-content: center;
+    align-items:center;
+
+}
+
+</style>
+
+=== panier.js ===
+
+import { defineStore } from 'pinia'
+
+export const usePanierStore = defineStore('panier', {
+  state: () => ({
+    items: JSON.parse(localStorage.getItem('panier') || '[]')
+  }),
+  getters: {
+    count:     (s) => s.items.reduce((acc, i) => acc + i.quantite, 0),
+    sousTotal: (s) => s.items.reduce((acc, i) => acc + i.prix * i.quantite, 0)
+  },
+  actions: {
+    ajouter(produit, quantite = 1) {
+      const exist = this.items.find(i => i.id === produit.id)
+      if (exist) {
+        exist.quantite += quantite
+      } else {
+        this.items.push({
+          id:       produit.id,
+          nom:      produit.nom,
+          prix:     Number(produit.prix_base),
+          image:    produit.image_principale,
+          quantite
+        })
+      }
+      this._save()
+    },
+    retirer(id) {
+      this.items = this.items.filter(i => i.id !== id)
+      this._save()
+    },
+    setQuantite(id, q) {
+      const item = this.items.find(i => i.id === id)
+      if (item) { item.quantite = q; this._save() }
+    },
+    vider() { this.items = []; this._save() },
+    _save() { localStorage.setItem('panier', JSON.stringify(this.items)) }
+  }
+})
+
+
+=== api.js ===
+
+import axios from 'axios'
+
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  timeout: 10000
+})
+
+api.interceptors.request.use(config => {
+  const token = localStorage.getItem('token')
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+
+api.interceptors.response.use(
+  res => res,
+  err => {
+    // Import dynamique pour éviter la dépendance circulaire
+    import('../stores/toast').then(({ useToastStore }) => {
+      const toast = useToastStore()
+
+      if (!err.response) {
+        // Pas de réponse = réseau coupé ou serveur down
+        toast.error('Serveur inaccessible. Vérifiez votre connexion.', 6000)
+        return
+      }
+
+      const status = err.response?.status
+      const msg    = err.response?.data?.message || ''
+
+      if (status === 401) {
+        localStorage.removeItem('token')
+        toast.warning('Session expirée. Veuillez vous reconnecter.')
+        window.location.href = '/login'
+      } else if (status === 403) {
+        toast.error('Accès refusé.')
+      } else if (status === 404) {
+        // Silencieux — géré localement dans chaque page
+      } else if (status === 400) {
+        // Silencieux — géré localement (validation formulaire)
+      } else if (status >= 500) {
+        toast.error('Erreur serveur. Veuillez réessayer plus tard.', 6000)
+      }
+    })
+
+    return Promise.reject(err)
+  }
+)
+
+export default api
+
+export const imgUrl = (path) => {
+  if (!path) return ''
+  const base = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5000'
+  return `${base}${path}`
+}
+
+export const formatPrice = (v) =>
+  v !== undefined && v !== null ? `${Number(v).toLocaleString('fr-FR')} FCFA` : '-'
+
+=== produit.js (model) ===
+
+module.exports = (sequelize, DataTypes) => {
+  const Produit = sequelize.define('Produit', {
+    categorie_id:     { type: DataTypes.INTEGER,      allowNull: false },
+    nom:              { type: DataTypes.STRING(200),   allowNull: false },
+    slug:             { type: DataTypes.STRING(200),   allowNull: false, unique: true },
+    marque:           { type: DataTypes.STRING(100) },
+    description:      { type: DataTypes.TEXT },
+    prix_base:        { type: DataTypes.DECIMAL(10,2), allowNull: false },
+    image_principale: { type: DataTypes.STRING(500) },
+    actif:            { type: DataTypes.BOOLEAN, defaultValue: true }
+  }, { tableName: 'produits', timestamps: true });
+  Produit.associate = (db) => {
+    Produit.belongsTo(db.Categorie,      { foreignKey: 'categorie_id' });
+    Produit.hasMany(db.ProduitImage,     { foreignKey: 'produit_id', as: 'images' });
+    Produit.hasMany(db.CommandeDetail,   { foreignKey: 'produit_id' });
+  };
+  return Produit;
+};
+
+
+=== commande.js (model) ===
+
+module.exports = (sequelize, DataTypes) => {
+  const Commande = sequelize.define('Commande', {
+    reference:  { type: DataTypes.STRING(30),    allowNull: false, unique: true },
+    client_id:  { type: DataTypes.INTEGER },
+    zone_id:    { type: DataTypes.INTEGER,        allowNull: false },
+    nom_client: { type: DataTypes.STRING(100),    allowNull: false },
+    telephone:  { type: DataTypes.STRING(20),     allowNull: false },
+    email:      { type: DataTypes.STRING(100) },
+    adresse:    { type: DataTypes.TEXT,           allowNull: false },
+    total:      { type: DataTypes.DECIMAL(10,2),  allowNull: false },
+    statut:     { type: DataTypes.ENUM('en_attente','confirmee','livree','annulee'), defaultValue: 'en_attente' }
+  }, { tableName: 'commandes', timestamps: true });
+  Commande.associate = (db) => {
+    Commande.belongsTo(db.Client,        { foreignKey: 'client_id' });
+    Commande.belongsTo(db.ZoneLivraison, { foreignKey: 'zone_id' });
+    Commande.hasMany(db.CommandeDetail,  { foreignKey: 'commande_id' });
+  };
+  return Commande;
+};
+
+
+=== produit.controller.js ===
+
+const path = require('path');
+const fs   = require('fs');
+const { Produit, Categorie, ProduitImage } = require('../models');
+
+exports.getAll = async (req, res) => {
+  try {
+    const page   = parseInt(req.query.page)  || 1;
+    const limit  = parseInt(req.query.limit) || 10;
+    const offset = (page - 1) * limit;
+
+    const { count, rows } = await Produit.findAndCountAll({
+      include: [
+        { model: Categorie,    attributes: ['id', 'nom'] },
+        { model: ProduitImage, as: 'images', attributes: ['id', 'url', 'ordre'] }
+      ],
+      order:  [['createdAt', 'DESC']],
+      limit,
+      offset
+    });
+
+    res.json({
+      produits: rows,
+      total:    count,
+      page,
+      pages:    Math.ceil(count / limit),
+      limit
+    });
+  } catch (err) {
+    res.status(500).json({ message: 'Erreur serveur', error: err.message });
+  }
+};
+
+exports.getOne = async (req, res) => {
+  try {
+    const produit = await Produit.findByPk(req.params.id, {
+      include: [
+        { model: Categorie,    attributes: ['id', 'nom'] },
+        { model: ProduitImage, as: 'images', attributes: ['id', 'url', 'ordre'] }
+      ]
+    });
+    if (!produit) return res.status(404).json({ message: 'Produit non trouvé' });
+    res.json(produit);
+  } catch (err) {
+    res.status(500).json({ message: 'Erreur serveur', error: err.message });
+  }
+};
+exports.create = async (req, res) => {
+  try {
+    const { categorie_id, nom, slug, marque, description, prix_base, actif } = req.body;
+    const produit = await Produit.create({ categorie_id, nom, slug, marque, description, prix_base, actif });
+
+    if (req.files && req.files.length > 0) {
+      const images = [];
+      for (let i = 0; i < req.files.length; i++) {
+        const url = `/uploads/${req.files[i].filename}`;
+        const img = await ProduitImage.create({ produit_id: produit.id, url, ordre: i });
+        images.push(img);
+      }
+      await produit.update({ image_principale: images[0].url });
+    }
+
+    const result = await Produit.findByPk(produit.id, {
+      include: [
+        { model: Categorie,    attributes: ['id', 'nom'] },
+        { model: ProduitImage, as: 'images', attributes: ['id', 'url', 'ordre'] }
+      ]
+    });
+
+    // 🔥 Émettre aux clients du shop qu'un nouveau produit est disponible
+    const io = req.app.get('io');
+    io.to('shop').emit('produit:added', result);
+    io.to('admin').emit('produit:added', result);
+
+    res.status(201).json(result);
+  } catch (err) {
+    res.status(500).json({ message: 'Erreur serveur', error: err.message });
+  }
+};
+
+exports.update = async (req, res) => {
+  try {
+    const produit = await Produit.findByPk(req.params.id);
+    if (!produit) return res.status(404).json({ message: 'Produit non trouvé' });
+    await produit.update(req.body);
+    res.json(produit);
+  } catch (err) {
+    res.status(500).json({ message: 'Erreur serveur', error: err.message });
+  }
+};
+
+exports.remove = async (req, res) => {
+  try {
+    const produit = await Produit.findByPk(req.params.id);
+    if (!produit) return res.status(404).json({ message: 'Produit non trouvé' });
+    await produit.destroy();
+    res.json({ message: 'Produit supprimé' });
+  } catch (err) {
+    res.status(500).json({ message: 'Erreur serveur', error: err.message });
+  }
+};
+
+exports.addImages = async (req, res) => {
+  try {
+    const produit = await Produit.findByPk(req.params.id);
+    if (!produit) return res.status(404).json({ message: 'Produit non trouvé' });
+    const files = req.files;
+    if (!files || files.length === 0) return res.status(400).json({ message: 'Aucune image envoyée' });
+    const images = [];
+    for (let i = 0; i < files.length; i++) {
+      const url = `/uploads/${files[i].filename}`;
+      const img = await ProduitImage.create({ produit_id: produit.id, url, ordre: i });
+      images.push(img);
+    }
+    if (!produit.image_principale) await produit.update({ image_principale: images[0].url });
+    res.status(201).json(images);
+  } catch (err) {
+    res.status(500).json({ message: 'Erreur serveur', error: err.message });
+  }
+};
+
+exports.removeImage = async (req, res) => {
+  try {
+    const image = await ProduitImage.findByPk(req.params.imageId);
+    if (!image) return res.status(404).json({ message: 'Image non trouvée' });
+    const filePath = path.join(__dirname, '../uploads', path.basename(image.url));
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    await image.destroy();
+    res.json({ message: 'Image supprimée' });
+  } catch (err) {
+    res.status(500).json({ message: 'Erreur serveur', error: err.message });
+  }
+};
+
+exports.getBySlug = async (req, res) => {
+  try {
+    const produit = await Produit.findOne({
+      where: { slug: req.params.slug },
+      include: [
+        { model: Categorie,    attributes: ['id', 'nom'] },
+        { model: ProduitImage, as: 'images', attributes: ['id', 'url', 'ordre'] }
+      ]
+    });
+    if (!produit) return res.status(404).json({ message: 'Produit non trouvé' });
+    res.json(produit);
+  } catch (err) {
+    res.status(500).json({ message: 'Erreur serveur', error: err.message });
+  }
+};

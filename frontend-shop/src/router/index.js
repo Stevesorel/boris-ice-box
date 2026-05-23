@@ -12,6 +12,7 @@ const routes = [
       { path: 'commande',   component: () => import('../pages/CommandePage.vue') },
       { path: 'merci',      component: () => import('../pages/MerciPage.vue') },
       { path: 'suivi', component: () => import('../pages/SuiviPage.vue') },
+      // { path: 'personnalisation',component:()=> import('../pages/Personnalisation.vue')},
       // Remplace le catch-all existant
       { path: '/:pathMatch(.*)*', component: () => import('../pages/NotFoundPage.vue') }
     ]

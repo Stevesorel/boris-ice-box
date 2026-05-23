@@ -4,9 +4,9 @@
 
       <!-- Hero -->
       <div class="suivi-hero">
-        <h1 class="suivi-hero__title">Suivi de commande</h1>
+        <h1 class="suivi-hero__title">{{ $t('tracking.title') }}</h1>
         <p class="suivi-hero__desc">
-          Recherchez par référence de commande ou par numéro de téléphone.
+          {{ $t('tracking.desc') }}
         </p>
 
         <!-- Tabs -->
@@ -20,7 +20,7 @@
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <path d="M4 4H12V13L8 10L4 13V4Z"/>
             </svg>
-            Par référence
+            {{ $t('tracking.byRef') }}
           </button>
           <button
             :class="['suivi-tab', { 'suivi-tab--active': mode === 'telephone' }]"
@@ -31,7 +31,7 @@
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <rect x="2" y="1" width="12" height="14" rx="2"/><path d="M7 12H9"/>
             </svg>
-            Par téléphone
+            {{ $t('tracking.byPhone') }}
           </button>
         </div>
 
@@ -44,14 +44,14 @@
             <input
               v-if="mode === 'reference'"
               v-model="query"
-              placeholder="Ex: BOX20261"
+              :placeholder="$t('tracking.searchRef')"
               @keyup.enter="chercher"
               class="suivi-search__input"
             />
             <input
               v-else
               v-model="query"
-              placeholder="Ex: 678787878"
+              :placeholder="$t('tracking.searchPhone')"
               @keyup.enter="chercher"
               type="tel"
               class="suivi-search__input"
@@ -65,7 +65,7 @@
                 <span class="suivi-search__spinner"></span>
               </template>
               <template v-else>
-                Rechercher
+                {{ $t('tracking.search') }}
               </template>
             </button>
           </div>
@@ -84,10 +84,9 @@
       <!-- ============================================ -->
       <div v-if="commande && mode === 'reference'" class="suivi-result">
         
-        <!-- Header -->
         <div class="result-header">
           <div class="result-header__ref">
-            <span class="result-header__label">Référence</span>
+            <span class="result-header__label">{{ $t('tracking.ref') }}</span>
             <strong class="result-header__value">{{ commande.reference }}</strong>
           </div>
           <span :class="['status-badge', `status-badge--${commande.statut}`]">
@@ -129,19 +128,19 @@
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <circle cx="7" cy="5" r="3"/><path d="M2 13C2 10 4.5 8.5 7 8.5C9.5 8.5 12 10 12 13"/>
               </svg>
-              Client
+              {{ $t('tracking.client') }}
             </h4>
             <div class="detail-row">
-              <span>Nom</span><strong>{{ commande.nom_client }}</strong>
+              <span>{{ $t('tracking.name') }}</span><strong>{{ commande.nom_client }}</strong>
             </div>
             <div class="detail-row">
-              <span>Adresse</span><strong>{{ commande.adresse }}</strong>
+              <span>{{ $t('tracking.address') }}</span><strong>{{ commande.adresse }}</strong>
             </div>
             <div v-if="commande.ZoneLivraison" class="detail-row">
-              <span>Zone</span><strong>{{ commande.ZoneLivraison.nom }}</strong>
+              <span>{{ $t('tracking.zone') }}</span><strong>{{ commande.ZoneLivraison.nom }}</strong>
             </div>
             <div class="detail-row">
-              <span>Téléphone</span><strong>{{ commande.telephone }}</strong>
+              <span>{{ $t('tracking.phone') }}</span><strong>{{ commande.telephone }}</strong>
             </div>
           </div>
 
@@ -150,21 +149,21 @@
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <path d="M2 2H4L5 5M5 5H12L10 10H4L5 5Z"/><circle cx="5" cy="12" r="1"/><circle cx="11" cy="12" r="1"/>
               </svg>
-              Articles
+              {{ $t('tracking.items') }}
             </h4>
             <div v-for="d in commande.CommandeDetails" :key="d.id" class="detail-item">
               <span>{{ d.nom_produit }} × {{ d.quantite }}</span>
               <strong>{{ formatPrice(d.prix_total) }}</strong>
             </div>
             <div class="detail-item detail-item--total">
-              <span>Total</span>
+              <span>{{ $t('tracking.total') }}</span>
               <strong>{{ formatPrice(commande.total) }}</strong>
             </div>
           </div>
         </div>
 
         <p class="result-date">
-          Commande passée le <strong>{{ formatDate(commande.createdAt) }}</strong>
+          {{ $t('tracking.date') }} <strong>{{ formatDate(commande.createdAt) }}</strong>
         </p>
       </div>
 
@@ -174,8 +173,8 @@
       <div v-if="commandes.length && mode === 'telephone'" class="suivi-result">
         
         <div class="phone-header">
-          <h3 class="phone-header__title">{{ commandes.length }} commande(s) trouvée(s)</h3>
-          <p class="phone-header__sub">pour le numéro <strong>{{ query }}</strong></p>
+          <h3 class="phone-header__title">{{ commandes.length }} {{ $t('tracking.found') }}</h3>
+          <p class="phone-header__sub">{{ $t('tracking.forNumber') }} <strong>{{ query }}</strong></p>
         </div>
 
         <div
@@ -184,10 +183,9 @@
           class="commande-card"
           :class="{ 'commande-card--expanded': selected?.id === c.id }"
         >
-          <!-- Header cliquable -->
           <div class="commande-card__header" @click="voirDetail(c)">
             <div class="commande-card__ref">
-              <span class="commande-card__ref-label">Référence</span>
+              <span class="commande-card__ref-label">{{ $t('tracking.ref') }}</span>
               <strong>{{ c.reference }}</strong>
             </div>
             <div class="commande-card__info">
@@ -206,11 +204,9 @@
             </svg>
           </div>
 
-          <!-- Body expandable -->
           <Transition name="expand">
             <div v-if="selected?.id === c.id" class="commande-card__body">
               
-              <!-- Timeline mini -->
               <div class="timeline-mini">
                 <div
                   v-for="(step, i) in stepsFor(c.statut)"
@@ -228,28 +224,27 @@
                 </div>
               </div>
 
-              <!-- Détails -->
               <div class="detail-grid">
                 <div class="detail-card">
-                  <h4 class="detail-card__title">Informations</h4>
+                  <h4 class="detail-card__title">{{ $t('tracking.client') }}</h4>
                   <div class="detail-row">
-                    <span>Nom</span><strong>{{ c.nom_client }}</strong>
+                    <span>{{ $t('tracking.name') }}</span><strong>{{ c.nom_client }}</strong>
                   </div>
                   <div class="detail-row">
-                    <span>Adresse</span><strong>{{ c.adresse }}</strong>
+                    <span>{{ $t('tracking.address') }}</span><strong>{{ c.adresse }}</strong>
                   </div>
                   <div v-if="c.ZoneLivraison" class="detail-row">
-                    <span>Zone</span><strong>{{ c.ZoneLivraison.nom }}</strong>
+                    <span>{{ $t('tracking.zone') }}</span><strong>{{ c.ZoneLivraison.nom }}</strong>
                   </div>
                 </div>
                 <div class="detail-card">
-                  <h4 class="detail-card__title">Articles</h4>
+                  <h4 class="detail-card__title">{{ $t('tracking.items') }}</h4>
                   <div v-for="d in c.CommandeDetails" :key="d.id" class="detail-item">
                     <span>{{ d.nom_produit }} × {{ d.quantite }}</span>
                     <strong>{{ formatPrice(d.prix_total) }}</strong>
                   </div>
                   <div class="detail-item detail-item--total">
-                    <span>Total</span><strong>{{ formatPrice(c.total) }}</strong>
+                    <span>{{ $t('tracking.total') }}</span><strong>{{ formatPrice(c.total) }}</strong>
                   </div>
                 </div>
               </div>
@@ -261,7 +256,6 @@
     </div>
   </div>
 </template>
-
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'

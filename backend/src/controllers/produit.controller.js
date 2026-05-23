@@ -1,6 +1,7 @@
 const path = require('path');
 const fs   = require('fs');
 const { Produit, Categorie, ProduitImage } = require('../models');
+const { loadProductsFromDB } = require('./chat.controller');  // 🔥 AJOUTÉ
 
 exports.getAll = async (req, res) => {
   try {
@@ -44,6 +45,7 @@ exports.getOne = async (req, res) => {
     res.status(500).json({ message: 'Erreur serveur', error: err.message });
   }
 };
+
 exports.create = async (req, res) => {
   try {
     const { categorie_id, nom, slug, marque, description, prix_base, actif } = req.body;
@@ -66,10 +68,13 @@ exports.create = async (req, res) => {
       ]
     });
 
-    // 🔥 Émettre aux clients du shop qu'un nouveau produit est disponible
+    // 🔥 Émettre aux clients du shop
     const io = req.app.get('io');
     io.to('shop').emit('produit:added', result);
     io.to('admin').emit('produit:added', result);
+
+    // 🔥 Mettre à jour le catalogue IA
+    loadProductsFromDB();
 
     res.status(201).json(result);
   } catch (err) {
@@ -82,6 +87,10 @@ exports.update = async (req, res) => {
     const produit = await Produit.findByPk(req.params.id);
     if (!produit) return res.status(404).json({ message: 'Produit non trouvé' });
     await produit.update(req.body);
+
+    // 🔥 Mettre à jour le catalogue IA
+    loadProductsFromDB();
+
     res.json(produit);
   } catch (err) {
     res.status(500).json({ message: 'Erreur serveur', error: err.message });
@@ -93,6 +102,10 @@ exports.remove = async (req, res) => {
     const produit = await Produit.findByPk(req.params.id);
     if (!produit) return res.status(404).json({ message: 'Produit non trouvé' });
     await produit.destroy();
+
+    // 🔥 Mettre à jour le catalogue IA
+    loadProductsFromDB();
+
     res.json({ message: 'Produit supprimé' });
   } catch (err) {
     res.status(500).json({ message: 'Erreur serveur', error: err.message });

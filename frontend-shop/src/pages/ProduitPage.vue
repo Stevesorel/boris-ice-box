@@ -26,13 +26,13 @@
           <span aria-hidden="true">😕</span>
           <div class="produit-error__circle"></div>
         </div>
-        <h2 class="produit-error__title">Produit introuvable</h2>
+        <h2 class="produit-error__title">{{ $t('product.notFound') }}</h2>
         <p class="produit-error__desc">{{ erreur }}</p>
         <router-link to="/boutique" class="produit-error__btn">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M11 4L5 10M5 4L11 10"/>
           </svg>
-          Retour à la boutique
+          {{ $t('product.backToShop') }}
         </router-link>
       </div>
 
@@ -43,10 +43,10 @@
         <nav class="breadcrumb" aria-label="Fil d'Ariane">
           <router-link to="/">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 7L7 1L13 7"/><path d="M3 5V13H8V10H10V13H11V5"/></svg>
-            Accueil
+            {{ $t('nav.home') }}
           </router-link>
           <span class="breadcrumb__sep">/</span>
-          <router-link to="/boutique">Boutique</router-link>
+          <router-link to="/boutique">{{ $t('nav.shop') }}</router-link>
           <span class="breadcrumb__sep">/</span>
           <span v-if="produit.Categorie">{{ produit.Categorie.nom }}</span>
           <span class="breadcrumb__sep">/</span>
@@ -57,7 +57,6 @@
           
           <!-- Galerie -->
           <div class="produit-gallery">
-            <!-- Image principale -->
             <div class="produit-gallery__main" @click="openLightbox">
               <img
                 v-if="imgActive"
@@ -68,21 +67,16 @@
               <div v-else class="produit-gallery__placeholder">
                 <span aria-hidden="true">📷</span>
               </div>
-              
-              <!-- Badge promo -->
               <span v-if="produit.prix_promo" class="produit-gallery__badge">
                 Promo
               </span>
-              
-              <!-- Bouton zoom -->
-              <button class="produit-gallery__zoom" aria-label="Zoom sur l'image">
+              <button class="produit-gallery__zoom" :aria-label="$t('product.zoom')">
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                   <circle cx="8" cy="8" r="6"/><path d="M12 12L17 17"/><path d="M8 5V11M5 8H11"/>
                 </svg>
               </button>
             </div>
 
-            <!-- Vignettes -->
             <div v-if="images.length > 1" class="produit-gallery__thumbs">
               <button
                 v-for="(img, i) in images"
@@ -98,20 +92,16 @@
           <!-- Infos -->
           <div class="produit-info">
             
-            <!-- Catégorie -->
             <span v-if="produit.Categorie" class="produit-info__cat">
               {{ produit.Categorie.nom }}
             </span>
 
-            <!-- Nom -->
             <h1 class="produit-info__title">{{ produit.nom }}</h1>
             
-            <!-- Marque -->
             <p v-if="produit.marque" class="produit-info__marque">
-              par <strong>{{ produit.marque }}</strong>
+              {{ $t('product.by') }} <strong>{{ produit.marque }}</strong>
             </p>
 
-            <!-- Prix -->
             <div class="produit-info__prix">
               <template v-if="produit.prix_promo">
                 <span class="produit-info__prix-old">{{ formatPrice(produit.prix_base) }}</span>
@@ -124,21 +114,48 @@
               </template>
             </div>
 
-            <!-- Description -->
             <div v-if="produit.description" class="produit-info__desc">
-              <h3>Description</h3>
+              <h3>{{ $t('product.description') }}</h3>
               <p>{{ produit.description }}</p>
             </div>
 
-            <!-- Quantité -->
+            <!-- ============================================ -->
+            <!-- PERSONNALISATION -->
+            <!-- ============================================ -->
+            <!-- <div class="produit-info__perso">
+              <div class="perso-header">
+                <h3>
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M5 3L2 6L5 9M11 3L14 6L11 9"/><circle cx="8" cy="8" r="1"/>
+                  </svg>
+                  {{ $t('product.personalization') }}
+                </h3>
+                <span class="perso-badge">{{ $t('product.optional') }}</span>
+              </div>
+              <p class="perso-desc">{{ $t('product.personalizationDesc') }}</p>
+              <textarea
+                v-model="personnalisation"
+                :placeholder="$t('product.personalizationPlaceholder')"
+                rows="4"
+                class="perso-textarea"
+                maxlength="500"
+              ></textarea>
+              <div class="perso-footer">
+                <span class="perso-counter">{{ personnalisation.length }}/500</span>
+                <span v-if="personnalisation.length > 0" class="perso-info">
+                  {{ $t('product.personalizationInfo') }}
+                </span>
+              </div>
+            </div> -->
+
             <div class="produit-info__qty">
-              <label>Quantité</label>
+              <label>{{ $t('product.quantity') }}</label>
               <div class="qty-selector">
                 <button 
                   class="qty-selector__btn" 
                   @click="qty > 1 ? qty-- : null"
                   :disabled="qty <= 1"
-                  aria-label="Diminuer"
+                  :aria-label="$t('product.decrease')"
                 >
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7H11"/></svg>
                 </button>
@@ -146,32 +163,30 @@
                 <button 
                   class="qty-selector__btn" 
                   @click="qty++"
-                  aria-label="Augmenter"
+                  :aria-label="$t('product.increase')"
                 >
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3V11M3 7H11"/></svg>
                 </button>
               </div>
             </div>
 
-            <!-- Actions -->
             <div class="produit-info__actions">
               <button class="btn-add-cart" @click="addToCart">
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                   <path d="M3 3H5L6 7M6 7H15L13 13H5L6 7Z"/><circle cx="7" cy="16" r="1.5"/><circle cx="14" cy="16" r="1.5"/>
                 </svg>
-                Ajouter au panier
+                {{ $t('product.addToCart') }}
               </button>
               <router-link to="/panier" class="btn-go-cart">
-                Voir le panier
+                {{ $t('product.viewCart') }}
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4L11 8L6 12"/></svg>
               </router-link>
             </div>
 
-            <!-- Toast ajout -->
             <Transition name="toast">
               <div v-if="added" class="produit-info__toast">
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 9L7 13L15 5"/></svg>
-                Ajouté au panier avec succès !
+                {{ $t('product.added') }}
               </div>
             </Transition>
           </div>
@@ -180,7 +195,6 @@
     </div>
   </div>
 </template>
-
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -196,7 +210,7 @@ const erreur   = ref('')
 const qty      = ref(1)
 const added    = ref(false)
 const imgActive = ref('')
-
+const personnalisation = ref('')
 const images = computed(() => {
   if (!produit.value) return []
   const imgs = []

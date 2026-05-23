@@ -4,13 +4,13 @@
       
       <!-- Header -->
       <div class="commande-page__header">
-        <h1 class="commande-page__title">Finaliser ma commande</h1>
+        <h1 class="commande-page__title">{{ $t('checkout.title') }}</h1>
         <div class="commande-page__steps">
-          <span class="commande-page__step commande-page__step--active">1. Informations</span>
+          <span class="commande-page__step commande-page__step--active">1. {{ $t('checkout.step1') }}</span>
           <span class="commande-page__step-separator">→</span>
-          <span class="commande-page__step">2. Paiement</span>
+          <span class="commande-page__step">2. {{ $t('checkout.step2') }}</span>
           <span class="commande-page__step-separator">→</span>
-          <span class="commande-page__step">3. Confirmation</span>
+          <span class="commande-page__step">3. {{ $t('checkout.step3') }}</span>
         </div>
       </div>
 
@@ -25,48 +25,34 @@
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <circle cx="10" cy="8" r="4"/><path d="M3 18C3 14 6 12 10 12C14 12 17 14 17 18"/>
               </svg>
-              <h3>Vos informations</h3>
+              <h3>{{ $t('checkout.info') }}</h3>
             </div>
 
             <div class="form-row">
               <div class="field" :class="{ 'field--error': erreurs.nom_client }">
-                <label>Nom complet <span class="field__required">*</span></label>
-                <input 
-                  v-model="form.nom_client" 
-                  placeholder="Ex: Jean Dupont" 
-                  class="field__input"
-                />
+                <label>{{ $t('checkout.name') }} <span class="field__required">*</span></label>
+                <input v-model="form.nom_client" :placeholder="$t('checkout.namePlaceholder')" class="field__input" />
                 <span v-if="erreurs.nom_client" class="field__error">{{ erreurs.nom_client }}</span>
               </div>
 
               <div class="field" :class="{ 'field--error': erreurs.telephone }">
-                <label>Téléphone <span class="field__required">*</span></label>
-                <input 
-                  v-model="form.telephone" 
-                  placeholder="Ex: 6XX XXX XXX" 
-                  type="tel" 
-                  class="field__input"
-                />
+                <label>{{ $t('checkout.phone') }} <span class="field__required">*</span></label>
+                <input v-model="form.telephone" :placeholder="$t('checkout.phonePlaceholder')" type="tel" class="field__input" />
                 <span v-if="erreurs.telephone" class="field__error">{{ erreurs.telephone }}</span>
               </div>
             </div>
 
             <div class="field" :class="{ 'field--error': erreurs.adresse }">
-              <label>Adresse de livraison <span class="field__required">*</span></label>
-              <textarea 
-                v-model="form.adresse" 
-                placeholder="Quartier, rue, point de repère…" 
-                rows="3" 
-                class="field__input"
-              ></textarea>
+              <label>{{ $t('checkout.address') }} <span class="field__required">*</span></label>
+              <textarea v-model="form.adresse" :placeholder="$t('checkout.addressPlaceholder')" rows="3" class="field__input"></textarea>
               <span v-if="erreurs.adresse" class="field__error">{{ erreurs.adresse }}</span>
             </div>
 
             <div class="form-row">
               <div class="field" :class="{ 'field--error': erreurs.zone_id }">
-                <label>Zone de livraison <span class="field__required">*</span></label>
+                <label>{{ $t('checkout.zone') }} <span class="field__required">*</span></label>
                 <select v-model="form.zone_id" class="field__input field__select">
-                  <option value="">— Sélectionner une zone —</option>
+                  <option value="">{{ $t('checkout.selectZone') }}</option>
                   <option v-for="z in zones" :key="z.id" :value="z.id">
                     {{ z.nom }} — {{ formatPrice(z.frais) }}
                   </option>
@@ -75,13 +61,8 @@
               </div>
 
               <div class="field">
-                <label>Note pour le livreur</label>
-                <textarea 
-                  v-model="form.note" 
-                  placeholder="Instructions spéciales…" 
-                  rows="2" 
-                  class="field__input"
-                ></textarea>
+                <label>{{ $t('checkout.note') }}</label>
+                <textarea v-model="form.note" :placeholder="$t('checkout.notePlaceholder')" rows="2" class="field__input"></textarea>
               </div>
             </div>
           </div>
@@ -92,34 +73,28 @@
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <rect x="2" y="4" width="16" height="12" rx="2"/><path d="M2 8H18"/>
               </svg>
-              <h3>Mode de paiement</h3>
+              <h3>{{ $t('checkout.payment') }}</h3>
             </div>
 
             <div class="payment-options">
-              <label 
-                class="payment-option" 
-                :class="{ 'payment-option--selected': form.paiement === 'livraison' }"
-              >
+              <label class="payment-option" :class="{ 'payment-option--selected': form.paiement === 'livraison' }">
                 <input type="radio" v-model="form.paiement" value="livraison" />
                 <span class="payment-option__icon" aria-hidden="true">💵</span>
                 <div class="payment-option__info">
-                  <strong>Paiement à la livraison</strong>
-                  <p>Payez en espèces à la réception</p>
+                  <strong>{{ $t('checkout.cash') }}</strong>
+                  <p>{{ $t('checkout.cashDesc') }}</p>
                 </div>
                 <span class="payment-option__check">
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 8L6 11L13 5"/></svg>
                 </span>
               </label>
 
-              <label 
-                class="payment-option" 
-                :class="{ 'payment-option--selected': form.paiement === 'mobile_money' }"
-              >
+              <label class="payment-option" :class="{ 'payment-option--selected': form.paiement === 'mobile_money' }">
                 <input type="radio" v-model="form.paiement" value="mobile_money" />
                 <span class="payment-option__icon" aria-hidden="true">📱</span>
                 <div class="payment-option__info">
-                  <strong>Mobile Money</strong>
-                  <p>MTN MoMo / Orange Money</p>
+                  <strong>{{ $t('checkout.mobileMoney') }}</strong>
+                  <p>{{ $t('checkout.mobileMoneyDesc') }}</p>
                 </div>
                 <span class="payment-option__check">
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 8L6 11L13 5"/></svg>
@@ -129,27 +104,23 @@
           </div>
 
           <!-- Bouton submit -->
-          <button 
-            class="submit-btn" 
-            @click="passer" 
-            :disabled="loading"
-          >
+          <button class="submit-btn" @click="passer" :disabled="loading">
             <template v-if="loading">
               <span class="submit-btn__spinner"></span>
-              Envoi en cours…
+              {{ $t('checkout.submitting') }}
             </template>
             <template v-else>
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <path d="M3 10L6 13L15 5"/>
               </svg>
-              Passer la commande
+              {{ $t('checkout.submit') }}
             </template>
           </button>
         </div>
 
         <!-- Récapitulatif -->
         <aside class="commande-recap">
-          <h3 class="commande-recap__title">Ma commande</h3>
+          <h3 class="commande-recap__title">{{ $t('checkout.myOrder') }}</h3>
           
           <div class="commande-recap__items">
             <div v-for="item in panier.items" :key="item.id" class="recap-item">
@@ -160,12 +131,12 @@
           </div>
 
           <div class="commande-recap__line">
-            <span>Sous-total</span>
+            <span>{{ $t('cart.subtotal') }}</span>
             <strong>{{ formatPrice(panier.sousTotal) }}</strong>
           </div>
           
           <div class="commande-recap__line">
-            <span>Livraison</span>
+            <span>{{ $t('cart.delivery') }}</span>
             <strong v-if="fraisLivraison !== null" class="commande-recap__livraison">
               {{ formatPrice(fraisLivraison) }}
             </strong>
@@ -173,7 +144,7 @@
           </div>
           
           <div class="commande-recap__total">
-            <span>Total</span>
+            <span>{{ $t('cart.total') }}</span>
             <strong>{{ formatPrice(panier.sousTotal + (fraisLivraison || 0)) }}</strong>
           </div>
         </aside>

@@ -38,6 +38,7 @@ app.use('/api/commandes',  require('./routes/commande.routes'));
 app.use('/api/zones',      require('./routes/zone.routes'));
 app.use('/api/tracking',   require('./routes/tracking.routes'));
 app.use('/api/dashboard',  require('./routes/dashboard.routes'));
+app.use('/api/chat', require('./routes/chat.routes'));
 
 // Socket.IO events
 io.on('connection', (socket) => {
@@ -57,7 +58,7 @@ io.on('connection', (socket) => {
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {  // ← server.listen, PAS app.listen
   console.log(`✅ Serveur + Socket.IO sur le port ${PORT}`);
-  db.sequelize.sync({ alter: false }).then(() => {
+  db.sequelize.sync({ alter:true }).then(() => {
     console.log('✅ Base de données synchronisée');
   });
 });

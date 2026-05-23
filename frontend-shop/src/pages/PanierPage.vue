@@ -4,9 +4,9 @@
       
       <!-- Header -->
       <div class="panier-page__header">
-        <h1 class="panier-page__title">Mon panier</h1>
+        <h1 class="panier-page__title">{{ $t('cart.title') }}</h1>
         <p v-if="panier.items.length > 0" class="panier-page__count">
-          {{ panier.items.length }} article{{ panier.items.length > 1 ? 's' : '' }}
+          {{ panier.items.length }} {{ $t('cart.item', panier.items.length) }}
         </p>
       </div>
 
@@ -16,27 +16,25 @@
           <span class="empty-cart__emoji" aria-hidden="true">🛒</span>
           <div class="empty-cart__circle"></div>
         </div>
-        <h2 class="empty-cart__title">Votre panier est vide</h2>
-        <p class="empty-cart__desc">Ajoutez des produits pour commencer vos achats.</p>
+        <h2 class="empty-cart__title">{{ $t('cart.empty') }}</h2>
+        <p class="empty-cart__desc">{{ $t('cart.emptyDesc') }}</p>
         <router-link to="/boutique" class="empty-cart__btn">
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M3 3H5L6 8M6 8H15L17 14H7L6 8Z"/>
           </svg>
-          Voir la boutique
+          {{ $t('cart.emptyCta') }}
         </router-link>
       </div>
 
       <!-- Panier rempli -->
       <div v-else class="cart-layout">
         
-        <!-- Liste des items -->
         <div class="cart-items">
           <div 
             v-for="item in panier.items" 
             :key="item.id" 
             class="cart-item"
           >
-            <!-- Image -->
             <div class="cart-item__img">
               <img 
                 v-if="item.image" 
@@ -46,18 +44,16 @@
               <span v-else class="cart-item__img-placeholder" aria-hidden="true">📦</span>
             </div>
 
-            <!-- Infos -->
             <div class="cart-item__info">
               <h4 class="cart-item__name">{{ item.nom }}</h4>
               <p class="cart-item__price">{{ formatPrice(item.prix) }}</p>
             </div>
 
-            <!-- Quantité -->
             <div class="cart-item__qty">
               <button 
                 class="cart-item__qty-btn"
                 @click="decrement(item)" 
-                aria-label="Diminuer la quantité"
+                :aria-label="$t('cart.decrease')"
               >
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                   <path d="M3 7H11"/>
@@ -67,7 +63,7 @@
               <button 
                 class="cart-item__qty-btn"
                 @click="panier.setQuantite(item.id, item.quantite + 1)" 
-                aria-label="Augmenter la quantité"
+                :aria-label="$t('cart.increase')"
               >
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                   <path d="M7 3V11M3 7H11"/>
@@ -75,15 +71,13 @@
               </button>
             </div>
 
-            <!-- Total ligne -->
             <strong class="cart-item__total">{{ formatPrice(item.prix * item.quantite) }}</strong>
 
-            <!-- Supprimer -->
             <button 
               class="cart-item__remove" 
               @click="panier.retirer(item.id)" 
-              title="Retirer du panier"
-              aria-label="Retirer du panier"
+              :title="$t('cart.remove')"
+              :aria-label="$t('cart.remove')"
             >
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <path d="M2 4H14M5 4V2H11V4M6 7V11M10 7V11M3 4L4 14H12L13 4"/>
@@ -92,53 +86,64 @@
           </div>
         </div>
 
-        <!-- Récapitulatif -->
         <aside class="cart-recap">
-          <h3 class="cart-recap__title">Récapitulatif</h3>
+          <h3 class="cart-recap__title">{{ $t('cart.summary') }}</h3>
           
           <div class="cart-recap__line">
-            <span>Sous-total</span>
+            <span>{{ $t('cart.subtotal') }}</span>
             <strong>{{ formatPrice(panier.sousTotal) }}</strong>
           </div>
           
           <div class="cart-recap__line">
-            <span>Livraison</span>
-            <span class="cart-recap__muted">Calculée à la commande</span>
+            <span>{{ $t('cart.delivery') }}</span>
+            <span class="cart-recap__muted">{{ $t('cart.deliveryCalc') }}</span>
           </div>
           
           <div class="cart-recap__line cart-recap__line--total">
-            <span>Total estimé</span>
+            <span>{{ $t('cart.total') }}</span>
             <strong>{{ formatPrice(panier.sousTotal) }}</strong>
           </div>
-
-          <div class="cart-recap__actions">
-            <router-link to="/commande" class="cart-recap__btn cart-recap__btn--primary">
-              Commander
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <path d="M6 4L11 8L6 12"/>
-              </svg>
-            </router-link>
-            
-            <router-link to="/boutique" class="cart-recap__btn cart-recap__btn--outline">
-              Continuer les achats
-            </router-link>
-            
-            <button class="cart-recap__clear" @click="confirmVider">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <path d="M2 4H12M5 4V2H9V4M3 4L4 12H10L11 4"/>
-              </svg>
-              Vider le panier
-            </button>
-          </div>
+<div class="cart-recap__actions">
+  <!-- Commander via le site -->
+  <router-link to="/commande" class="cart-recap__btn cart-recap__btn--primary">
+    {{ $t('cart.order') }}
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M6 4L11 8L6 12"/>
+    </svg>
+  </router-link>
+  
+  <!-- Commander par WhatsApp -->
+  <a 
+    :href="whatsappLink" 
+    target="_blank" 
+    class="cart-recap__btn cart-recap__btn--whatsapp"
+  >
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347"/></svg>
+    Commander par WhatsApp
+  </a>
+  
+  <!-- Continuer les achats -->
+  <router-link to="/boutique" class="cart-recap__btn cart-recap__btn--outline">
+    {{ $t('cart.continue') }}
+  </router-link>
+  
+  <!-- Vider le panier -->
+  <button class="cart-recap__clear" @click="confirmVider">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M2 4H12M5 4V2H9V4M3 4L4 12H10L11 4"/>
+    </svg>
+    {{ $t('cart.clear') }}
+  </button>
+</div>
         </aside>
       </div>
     </div>
   </div>
 </template>
-
 <script setup>
 import { usePanierStore } from '../stores/panier'
 import { imgUrl, formatPrice } from '../services/api'
+import { computed } from 'vue'
 
 const panier = usePanierStore()
 
@@ -150,6 +155,39 @@ const decrement = (item) => {
   }
 }
 
+
+const whatsappLink = computed(() => {
+  const phone = '237656771727' // Ton numéro WhatsApp sans le +
+  
+  // Construire le message
+  let message = '🛒 *NOUVELLE COMMANDE* - Boris IceBox\n\n'
+  message += '📦 *Produits :*\n'
+  
+  panier.items.forEach((item, index) => {
+    message += `\n${index + 1}. *${item.nom}*\n`
+    message += `   💰 Prix unitaire : ${formatPrice(item.prix)}\n`
+    message += `   📦 Quantité : ${item.quantite}\n`
+    message += `   💵 Total : ${formatPrice(item.prix * item.quantite)}\n`
+    
+    if (item.personnalisation) {
+      message += `   🎨 Personnalisation : ${item.personnalisation}\n`
+    }
+  })
+  
+  message += '\n──────────────────\n'
+  message += `\n💵 *TOTAL : ${formatPrice(panier.sousTotal)}*\n`
+  message += `📦 *Articles : ${panier.count}*\n\n`
+  message += '📍 *Informations de livraison :*\n'
+  message += '👤 Nom : \n'
+  message += '📞 Téléphone : \n'
+  message += '🏠 Adresse : \n'
+  message += '🌍 Zone : \n\n'
+  message += 'Merci de confirmer ma commande ! 🙏'
+  
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+})
+
+
 const confirmVider = () => {
   if (confirm('Vider tout le panier ?')) {
     panier.vider()
@@ -158,6 +196,21 @@ const confirmVider = () => {
 </script>
 
 <style scoped>
+
+.cart-recap__btn--whatsapp {
+  background: #25D366;
+  color: #fff;
+  border: none;
+  box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
+}
+
+.cart-recap__btn--whatsapp:hover {
+  background: #20bd5a;
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4);
+}
+
 /* ============================================
    LAYOUT
    ============================================ */

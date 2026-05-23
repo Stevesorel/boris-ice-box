@@ -5,20 +5,20 @@
       <!-- Header -->
       <div class="boutique__header">
         <div>
-          <h1 class="boutique__title">Boutique</h1>
-          <p class="boutique__count">{{ produitsFiltres.length }} produit(s) disponible(s)</p>
+          <h1 class="boutique__title">{{ $t('boutique.title') }}</h1>
+          <p class="boutique__count">{{ produitsFiltres.length }} {{ $t('boutique.available') }}</p>
         </div>
         
         <!-- Bouton filtre mobile -->
         <button 
           class="boutique__filter-toggle"
           @click="showFilters = !showFilters"
-          aria-label="Afficher les filtres"
+          :aria-label="$t('boutique.filters')"
         >
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M3 5H17M6 10H14M8 15H12"/>
           </svg>
-          Filtres
+          {{ $t('boutique.filters') }}
           <span v-if="activeFiltersCount > 0" class="boutique__filter-badge">{{ activeFiltersCount }}</span>
         </button>
       </div>
@@ -38,11 +38,11 @@
           :class="{ 'filters--open': showFilters }"
         >
           <div class="filters__header">
-            <h3>Filtres</h3>
+            <h3>{{ $t('boutique.filters') }}</h3>
             <button 
               class="filters__close"
               @click="showFilters = false"
-              aria-label="Fermer les filtres"
+              :aria-label="$t('nav.close')"
             >
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <path d="M5 5L15 15M5 15L15 5"/>
@@ -54,12 +54,12 @@
           <div class="filter-block">
             <h4 class="filter-block__title">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="5"/><path d="M11 11L14 14"/></svg>
-              Recherche
+              {{ $t('boutique.search') }}
             </h4>
             <div class="filter-block__search-wrap">
               <input 
                 v-model="search" 
-                placeholder="Rechercher un produit…" 
+                :placeholder="$t('boutique.searchPlaceholder')" 
                 class="filter-block__search" 
               />
               <svg v-if="search" class="filter-block__search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" @click="search = ''"><path d="M4 4L12 12M4 12L12 4"/></svg>
@@ -70,7 +70,7 @@
           <div class="filter-block">
             <h4 class="filter-block__title">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
-              Catégories
+              {{ $t('boutique.categories') }}
             </h4>
             <div class="filter-block__options">
               <label 
@@ -79,7 +79,7 @@
               >
                 <input type="radio" v-model="catId" :value="null" />
                 <span class="filter-option__dot"></span>
-                <span>Toutes</span>
+                <span>{{ $t('boutique.all') }}</span>
               </label>
               <label 
                 v-for="c in categories" 
@@ -98,7 +98,7 @@
           <div class="filter-block">
             <h4 class="filter-block__title">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="7"/><path d="M8 2V14M2 8H14"/></svg>
-              Prix maximum
+              {{ $t('boutique.maxPrice') }}
             </h4>
             <div class="filter-block__range-wrap">
               <input 
@@ -119,7 +119,7 @@
           <!-- Reset -->
           <button class="filters__reset" @click="resetFiltres">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2V6H6"/><path d="M14 14V10H10"/><path d="M6 2C3.5 2 1.5 4 1.5 6.5M10 14C12.5 14 14.5 12 14.5 9.5"/></svg>
-            Réinitialiser les filtres
+            {{ $t('boutique.reset') }}
           </button>
         </aside>
 
@@ -128,7 +128,7 @@
           
           <!-- Barre de tri rapide -->
           <div v-if="!loading && produitsFiltres.length > 0" class="products-area__toolbar">
-            <span class="products-area__result">{{ produitsFiltres.length }} résultat(s)</span>
+            <span class="products-area__result">{{ produitsFiltres.length }} {{ $t('boutique.results') }}</span>
           </div>
 
           <!-- Loading -->
@@ -139,9 +139,9 @@
           <!-- Vide -->
           <div v-else-if="produitsFiltres.length === 0" class="empty">
             <span class="empty__icon" aria-hidden="true">🔍</span>
-            <h3 class="empty__title">Aucun produit trouvé</h3>
-            <p class="empty__desc">Essayez de modifier vos critères de recherche.</p>
-            <button class="empty__btn" @click="resetFiltres">Réinitialiser les filtres</button>
+            <h3 class="empty__title">{{ $t('boutique.empty') }}</h3>
+            <p class="empty__desc">{{ $t('boutique.emptyDesc') }}</p>
+            <button class="empty__btn" @click="resetFiltres">{{ $t('boutique.emptyBtn') }}</button>
           </div>
 
           <!-- Produits -->
@@ -153,7 +153,6 @@
     </div>
   </div>
 </template>
-
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
