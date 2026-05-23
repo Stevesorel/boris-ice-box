@@ -38,3 +38,4 @@ test.*
 # Dossiers d'uploads
 backend/uploads/*
 !backend/uploads/.gitkeep
+.env.production
