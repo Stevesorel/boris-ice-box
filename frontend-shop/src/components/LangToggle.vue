@@ -1,7 +1,7 @@
 <template>
   <button class="lang-toggle" @click="toggleLang" :title="locale === 'fr' ? 'Switch to English' : 'Passer en Français'">
     <span class="lang-toggle__flag">{{ locale === 'fr' ? '🇫🇷' : '🇬🇧' }}</span>
-    <span class="lang-toggle__code">{{ locale === 'fr' ? 'FR' : 'EN' }}</span>
+    <!-- <span class="lang-toggle__code">{{ locale === 'fr' ? 'FR' : 'EN' }}</span> -->
   </button>
 </template>
 

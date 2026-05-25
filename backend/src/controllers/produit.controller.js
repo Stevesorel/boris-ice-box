@@ -1,7 +1,7 @@
 const path = require('path');
 const fs   = require('fs');
 const { Produit, Categorie, ProduitImage } = require('../models');
-const { loadProductsFromDB } = require('./chat.controller');  // 🔥 AJOUTÉ
+const { loadProductsFromDB } = require('./chat.controller');
 
 exports.getAll = async (req, res) => {
   try {
@@ -68,12 +68,10 @@ exports.create = async (req, res) => {
       ]
     });
 
-    // 🔥 Émettre aux clients du shop
     const io = req.app.get('io');
     io.to('shop').emit('produit:added', result);
     io.to('admin').emit('produit:added', result);
 
-    // 🔥 Mettre à jour le catalogue IA
     loadProductsFromDB();
 
     res.status(201).json(result);
@@ -88,7 +86,6 @@ exports.update = async (req, res) => {
     if (!produit) return res.status(404).json({ message: 'Produit non trouvé' });
     await produit.update(req.body);
 
-    // 🔥 Mettre à jour le catalogue IA
     loadProductsFromDB();
 
     res.json(produit);
@@ -101,9 +98,22 @@ exports.remove = async (req, res) => {
   try {
     const produit = await Produit.findByPk(req.params.id);
     if (!produit) return res.status(404).json({ message: 'Produit non trouvé' });
+
+    // 🔥 Supprimer les images du disque
+    if (produit.image_principale) {
+      const imgPath = path.join(__dirname, '../uploads', path.basename(produit.image_principale));
+      if (fs.existsSync(imgPath)) fs.unlinkSync(imgPath);
+    }
+
+    const images = await ProduitImage.findAll({ where: { produit_id: produit.id } });
+    for (const img of images) {
+      const imgPath = path.join(__dirname, '../uploads', path.basename(img.url));
+      if (fs.existsSync(imgPath)) fs.unlinkSync(imgPath);
+      await img.destroy();
+    }
+
     await produit.destroy();
 
-    // 🔥 Mettre à jour le catalogue IA
     loadProductsFromDB();
 
     res.json({ message: 'Produit supprimé' });
@@ -118,13 +128,21 @@ exports.addImages = async (req, res) => {
     if (!produit) return res.status(404).json({ message: 'Produit non trouvé' });
     const files = req.files;
     if (!files || files.length === 0) return res.status(400).json({ message: 'Aucune image envoyée' });
+
+    // 🔥 Supprimer l'ancienne image principale du disque
+    if (produit.image_principale) {
+      const oldPath = path.join(__dirname, '../uploads', path.basename(produit.image_principale));
+      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+    }
+
     const images = [];
     for (let i = 0; i < files.length; i++) {
       const url = `/uploads/${files[i].filename}`;
       const img = await ProduitImage.create({ produit_id: produit.id, url, ordre: i });
       images.push(img);
     }
-    if (!produit.image_principale) await produit.update({ image_principale: images[0].url });
+
+    await produit.update({ image_principale: images[0].url });
     res.status(201).json(images);
   } catch (err) {
     res.status(500).json({ message: 'Erreur serveur', error: err.message });

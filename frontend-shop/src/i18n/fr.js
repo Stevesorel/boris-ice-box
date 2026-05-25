@@ -171,7 +171,7 @@ hero: {
   promo: 'Commandez vos bijoux personnalisés pour votre chérie',
   cta: 'Voir la boutique',
   cart: 'Mon panier',
-  cardTitle: 'Cameroun-Yaoundé ! Première boutique à l\'entrée de l\'agence de voyage'
+  cardTitle: 'Cameroun – Yaoundé! Rendez-nous visite à la première boutique située à l’entrée de l’agence de voyage Olembe ! Des produits de qualité et un excellent service vous y attendent.'
 },
 tracking: {
   title: 'Suivi de commande',

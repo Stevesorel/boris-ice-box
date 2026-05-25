@@ -50,9 +50,9 @@ const { isDark, toggle } = useTheme()
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  /* border-radius: 8px; */
+  border:none;
+  background: transparent;
   color: var(--text-primary);
   cursor: pointer;
   transition: all 0.2s ease;
@@ -60,7 +60,7 @@ const { isDark, toggle } = useTheme()
 
 .theme-toggle:hover {
   background: var(--bg-secondary);
-  border-color: var(--accent);
+  /* border-color: var(--accent); */
 }
 
 .theme-toggle:focus-visible {

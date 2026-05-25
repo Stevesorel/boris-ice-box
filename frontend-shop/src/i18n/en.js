@@ -171,7 +171,7 @@ hero: {
   promo: 'Order your personalized jewelry for your loved one',
   cta: 'Browse shop',
   cart: 'My cart',
-  cardTitle: 'Cameroon-Yaoundé! First shop at the travel agency entrance'
+  cardTitle: 'Cameroon – Yaoundé! Visit us at the first shop at the entrance of Olembe Travel Agency! Quality products & great service await you.'
 },
 tracking: {
   title: 'Order tracking',

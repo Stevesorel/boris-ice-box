@@ -115,13 +115,12 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- PRODUITS VEDETTES (NOUVEAUTÉS) -->
+    <!-- PRODUITS VEDETTES (5 DERNIERS) -->
     <!-- ========================================== -->
     <section class="section section--products">
       <div class="section__bg" :style="{ backgroundImage: `url(${bgProducts})` }"></div>
       <div class="section__overlay section__overlay--lighter"></div>
       
-      <!-- Particules décoratives -->
       <div class="section__particles">
         <span v-for="i in 6" :key="i" class="particle" :style="{ left: (i * 15 + Math.random() * 10) + '%', animationDelay: Math.random() * 4 + 's' }"></span>
       </div>
@@ -139,7 +138,7 @@
         </div>
 
         <div v-if="loadingProds" class="products-grid">
-          <div v-for="i in 4" :key="i" class="skeleton skeleton--prod">
+          <div v-for="i in 5" :key="i" class="skeleton skeleton--prod">
             <div class="skeleton__shine"></div>
           </div>
         </div>
@@ -257,6 +256,10 @@ const realIndex = computed(() => {
 on('produit:added', (nouveauProduit) => {
   if (!produits.value.find(p => p.id === nouveauProduit.id)) {
     produits.value.unshift(nouveauProduit)
+    // Garder seulement les 5 plus récents
+    if (produits.value.length > 5) {
+      produits.value = produits.value.slice(0, 5)
+    }
   }
 })
 
@@ -309,7 +312,11 @@ const loadData = async () => {
       api.get('/produits')
     ])
     categories.value = cats.data.filter(c => c.actif).slice(0, 8)
-    produits.value   = prods.data.produits.filter(p => p.actif).slice(0, 8)
+    // 🔥 Trier par date décroissante et prendre les 5 plus récents
+    produits.value = prods.data.produits
+      .filter(p => p.actif)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 5)
   } catch (error) {
     console.error('Erreur de chargement:', error)
   } finally {

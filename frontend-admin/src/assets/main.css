@@ -1,25 +1,17 @@
-* { margin: 0; padding: 0; box-sizing: border-box; }
-
-body {
-  font-family: 'Segoe UI', sans-serif;
-  background: #f4f6f9;
-  color: #2d3748;
-}
-
 :root {
-  --primary: #6c63ff;
-  --primary-dark: #5a52d5;
-  --success: #48bb78;
-  --warning: #ed8936;
-  --danger: #f56565;
-  --info: #4299e1;
-  --sidebar-bg: #1a1a2e;
-  --sidebar-text: #a0aec0;
-  --sidebar-active: #6c63ff;
-  --card-bg: #ffffff;
+  --primary: #3b82f6;
+  --primary-dark: #2563eb;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #3b82f6;
   --border: #e2e8f0;
+  --bg: #f8fafc;
+  --text: #0f172a;
+  --text-muted: #64748b;
 }
 
-button { cursor: pointer; border: none; outline: none; }
-input, select, textarea { outline: none; font-family: inherit; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: var(--text); }
+input, select, textarea, button { font-family: inherit; }
 a { text-decoration: none; color: inherit; }

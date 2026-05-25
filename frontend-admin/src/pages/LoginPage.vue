@@ -1,22 +1,27 @@
 <template>
-  <div class="login-wrap">
-    <div class="login-card">
-      <div class="login-logo">
-        <span class="logo-icon">📦</span>
-        <h1>Boris <span>iBOX</span></h1>
-        <p>Interface administrateur</p>
+  <div class="login">
+    <div class="login__card">
+      <div class="login__header">
+        <span class="login__icon">❄️</span>
+        <h1>Boris <strong>IceBox</strong></h1>
+        <p>Administration</p>
       </div>
-      <form @submit.prevent="handleLogin">
-        <div class="field">
+
+      <form @submit.prevent="handleLogin" class="login__form">
+        <div class="login__field">
           <label>Email</label>
-          <input v-model="email" type="email" placeholder="boris@ibox.cm" required />
+          <input v-model="email" type="email" placeholder="admin@borisicebox.com" required autocomplete="email" />
         </div>
-        <div class="field">
+
+        <div class="login__field">
           <label>Mot de passe</label>
-          <input v-model="password" type="password" placeholder="••••••••" required />
+          <input v-model="password" type="password" placeholder="••••••••" required autocomplete="current-password" />
         </div>
-        <p v-if="error" class="error">{{ error }}</p>
-        <button type="submit" :disabled="loading">
+
+        <p v-if="error" class="login__error">{{ error }}</p>
+
+        <button type="submit" :disabled="loading" class="login__btn">
+          <span v-if="loading" class="login__spinner"></span>
           {{ loading ? 'Connexion...' : 'Se connecter' }}
         </button>
       </form>
@@ -51,42 +56,151 @@ const handleLogin = async () => {
 </script>
 
 <style scoped>
-.login-wrap {
+.login {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  padding: 20px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
 }
-.login-card {
-  background: white;
-  border-radius: 16px;
-  padding: 40px;
+
+.login__card {
+  background: #fff;
+  border-radius: 24px;
+  padding: 44px 36px;
   width: 100%;
-  max-width: 400px;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  max-width: 420px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+  animation: fadeIn 0.5s ease;
 }
-.login-logo { text-align: center; margin-bottom: 32px; }
-.logo-icon { font-size: 48px; }
-.login-logo h1 { font-size: 28px; font-weight: 700; margin-top: 8px; }
-.login-logo h1 span { color: var(--primary); }
-.login-logo p { color: #718096; margin-top: 4px; }
-.field { margin-bottom: 20px; }
-.field label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 14px; }
-.field input {
-  width: 100%; padding: 12px 16px;
-  border: 2px solid var(--border);
-  border-radius: 8px; font-size: 15px;
-  transition: border 0.2s;
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-.field input:focus { border-color: var(--primary); }
-.error { color: var(--danger); font-size: 14px; margin-bottom: 12px; }
-button[type=submit] {
-  width: 100%; padding: 14px;
-  background: var(--primary); color: white;
-  border-radius: 8px; font-size: 16px; font-weight: 600;
-  transition: background 0.2s;
+
+.login__header {
+  text-align: center;
+  margin-bottom: 36px;
 }
-button[type=submit]:hover { background: var(--primary-dark); }
-button[type=submit]:disabled { opacity: 0.7; }
+
+.login__icon {
+  font-size: 44px;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.login__header h1 {
+  font-size: 26px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.login__header h1 strong {
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.login__header p {
+  color: #94a3b8;
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.login__form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.login__field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+.login__field input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 15px;
+  transition: all 0.2s ease;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.login__field input:focus {
+  border-color: #3b82f6;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  background: #fff;
+}
+
+.login__field input::placeholder {
+  color: #cbd5e1;
+}
+
+.login__error {
+  background: #fef2f2;
+  color: #dc2626;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.login__btn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+}
+
+.login__btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(59, 130, 246, 0.45);
+}
+
+.login__btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.login__spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 480px) {
+  .login__card {
+    padding: 32px 20px;
+    border-radius: 20px;
+  }
+}
 </style>
