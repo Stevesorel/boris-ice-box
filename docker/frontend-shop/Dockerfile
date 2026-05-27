@@ -3,8 +3,8 @@ WORKDIR /app
 COPY frontend-shop/package*.json ./
 RUN npm ci
 COPY frontend-shop/ ./
-ARG VITE_API_URL=https://api.tms-final.duckdns.org
-ARG VITE_SOCKET_URL=https://tms-final.duckdns.org
+ARG VITE_API_URL=http://localhost:5000/api
+ARG VITE_SOCKET_URL=http://localhost:5000
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_SOCKET_URL=$VITE_SOCKET_URL
 RUN npm run build

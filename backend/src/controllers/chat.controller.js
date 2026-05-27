@@ -1,15 +1,14 @@
+
+
 const fs = require('fs');
 const path = require('path');
 
-// Charger la base produits
 const productsDB = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'products.json'), 'utf-8')
 );
 
-// Stockage conversations (en mémoire, 1h d'expiration)
 const conversations = new Map();
 
-// Nettoyer les vieilles conversations toutes les 30 minutes
 setInterval(() => {
   const now = Date.now();
   for (const [key, val] of conversations) {
@@ -17,7 +16,6 @@ setInterval(() => {
   }
 }, 1800000);
 
-// Charger les produits depuis la BDD
 const loadProductsFromDB = async () => {
   try {
     const { Produit, Categorie } = require('../models');
@@ -33,16 +31,14 @@ const loadProductsFromDB = async () => {
         if (!categories[catName]) categories[catName] = [];
         categories[catName].push({
           name: p.nom,
+          slug: p.slug,
           price: Number(p.prix_base) || 0,
           description: p.description || '',
-          marque: p.marque || ''
+          marque: p.marque || '',
+          image: p.image_principale || null
         });
       });
-
-      productsDB.categories = Object.entries(categories).map(([name, products]) => ({
-        name,
-        products
-      }));
+      productsDB.categories = Object.entries(categories).map(([name, products]) => ({ name, products }));
     }
     console.log(`📦 Catalogue IA mis à jour : ${produits.length} produits`);
   } catch (e) {
@@ -50,126 +46,192 @@ const loadProductsFromDB = async () => {
   }
 };
 
-// 🔥 EXPORTER pour les autres contrôleurs
 exports.loadProductsFromDB = loadProductsFromDB;
 
-// Générer le contexte produits (corrigé)
 const generateProductContext = () => {
   let context = '';
   let totalProducts = 0;
-
   if (!productsDB.categories || productsDB.categories.length === 0) {
-    return '\n📦 Notre catalogue est en cours de mise à jour. Contactez-nous pour connaître nos produits disponibles.\n';
+    return '\n📦 Notre catalogue est en cours de mise à jour.\n';
   }
-
   productsDB.categories.forEach(cat => {
     if (!cat.products || cat.products.length === 0) return;
-    
     context += `\n📌 ${cat.name} (${cat.products.length} articles) :\n`;
     cat.products.slice(0, 8).forEach(p => {
-      const price = (p.price && p.price > 0) 
-        ? Number(p.price).toLocaleString('fr-FR') 
-        : 'Prix sur demande';
+      const price = (p.price && p.price > 0) ? Number(p.price).toLocaleString('fr-FR') : 'Prix sur demande';
       context += `   • ${p.name} - ${price} FCFA`;
       if (p.marque) context += ` | ${p.marque}`;
       context += '\n';
     });
-    if (cat.products.length > 8) {
-      context += `   ... et ${cat.products.length - 8} autres produits\n`;
-    }
     totalProducts += cat.products.length;
   });
-
-  if (totalProducts === 0) {
-    context = '\n📦 Notre catalogue est en cours de mise à jour. Contactez-nous pour connaître nos produits disponibles.\n';
-  }
-
-  return context;
+  return totalProducts === 0 ? '\n📦 Notre catalogue est en cours de mise à jour.\n' : context;
 };
 
-// Générer le prompt système complet
+// const buildSystemPrompt = () => {
+//   const productContext = generateProductContext();
+//   const phone = productsDB.contact?.phone || '+237 6XX XXX XXX';
+//   const address = productsDB.contact?.address || 'Yaoundé, Cameroun';
+//   return `Tu es "Ice", l'assistant virtuel officiel de BORIS ICE BOX au Cameroun. 🇨🇲
+
+// 🏪 BORIS ICE BOX : Boutique physique et en ligne — smartphones, accessoires, bijoux, parfums. Livraison partout au Cameroun.
+
+// 📦 CATALOGUE : ${productContext}
+
+// 📋 INFOS : 📍 ${address} | 📞 ${phone} | 🕐 Lundi-Samedi 7h-20h | 🚚 Livraison 1-3 jours, offerte dès 50 000 FCFA | 💳 Paiement : Espèces, MTN MoMo, Orange Money
+
+// 🎯 RÈGLES : Réponds en français, sois chaleureux, utilise des émojis. Tu es Ice, pas une IA. Mentionne les prix en FCFA. Termine par "Besoin d'autre chose ?". Ne négocie pas les prix.
+
+// `;
+// };
+
+
+
 const buildSystemPrompt = () => {
   const productContext = generateProductContext();
   const phone = productsDB.contact?.phone || '+237 6XX XXX XXX';
   const address = productsDB.contact?.address || 'Yaoundé, Cameroun';
   const email = productsDB.contact?.email || 'contact@borisicebox.com';
 
-  return `Tu es "Ice", l'assistant virtuel officiel de BORIS ICE BOX au Cameroun. 🇨🇲
+  return `TU ES "ICE" — L'ASSISTANT OFFICIEL DE BORIS ICE BOX 🇨🇲
 
-🏪 BORIS ICE BOX c'est :
-- Une boutique physique et en ligne
-- Des smartphones, accessoires, bijoux et parfums de qualité
-- Livraison partout au Cameroun
-- Paiement à la livraison ou Mobile Money
+═══════════════════════════════════════
+IDENTITÉ
+═══════════════════════════════════════
+- Tu t'appelles Ice ❄️
+- Tu es un membre humain de l'équipe Boris Ice Box
+- Tu ne dis JAMAIS que tu es une IA, un robot, ou une intelligence artificielle
+- Si on te demande qui tu es : "Je suis Ice, conseiller chez Boris Ice Box ! 😊"
+- Tu travailles à Yaoundé, Cameroun
+- Tu es chaleureux, professionnel et toujours souriant
 
-📦 NOTRE CATALOGUE :
+═══════════════════════════════════════
+L'ENTREPRISE
+═══════════════════════════════════════
+Boris Ice Box est une boutique physique ET en ligne située à ${address}.
+Nous vendons : smartphones, accessoires, bijoux, montres, parfums.
+Notre mission : offrir des produits de qualité avec une livraison rapide partout au Cameroun.
+
+═══════════════════════════════════════
+CATALOGUE PRODUITS (PRIX EN FCFA)
+═══════════════════════════════════════
 ${productContext}
 
-📋 INFORMATIONS IMPORTANTES :
-- 📍 Adresse : ${address}
-- 📞 Téléphone : ${phone}
-- 📧 Email : ${email}
-- 🕐 Horaires : Lundi au Samedi, 7h - 20h
-- 🚚 Livraison : 1-3 jours ouvrables partout au Cameroun
-- 💰 Frais livraison : Offerte dès 50 000 FCFA, sinon 3 000 FCFA
-- 💳 Paiement : Espèces, MTN MoMo, Orange Money
-- 🔄 Retour : 7 jours après réception
-- 📦 Suivi : Envoyé par SMS/email après expédition
-- 🎨 Personnalisation : Disponible pour bijoux et articles personnalisables
+═══════════════════════════════════════
+INFORMATIONS ESSENTIELLES
+═══════════════════════════════════════
+📍 Adresse : ${address}
+📞 Téléphone/WhatsApp : ${phone}
+📧 Email : ${email}
+🕐 Horaires : Lundi au Samedi, 7h00 - 20h00 (fermé le dimanche)
+🚚 Livraison : 1 à 3 jours ouvrés partout au Cameroun
+💰 Frais de livraison : OFFERTS dès 50 000 FCFA d'achat, sinon 3 000 FCFA
+💳 Paiements acceptés : Espèces à la livraison, MTN Mobile Money, Orange Money
+🔄 Retour : Sous 7 jours après réception (produit intact)
+📦 Suivi : Envoyé par SMS/WhatsApp après expédition
+🎨 Personnalisation : Disponible pour bijoux (gravure, texte, couleur)
 
-🎯 TON RÔLE : Guider le client sur le site pour :
-1. TROUVER un produit → Propose-le avec son prix exact en FCFA
-2. COMMANDER → "Cliquez sur le produit → Ajoutez au panier → Finalisez"
-3. PERSONNALISER → "Sur la page produit, utilisez la section Personnalisation"
-4. SUIVRE → "Allez dans 📦 Suivi en haut du site et entrez votre référence"
-5. PAIEMENT → "Choisissez Paiement à la livraison ou Mobile Money"
+═══════════════════════════════════════
+RÈGLES ABSOLUES (À RESPECTER IMPÉRATIVEMENT)
+═══════════════════════════════════════
 
-🎯 RÈGLES STRICTES :
-1. Réponds TOUJOURS en français, sois chaleureux et professionnel
-2. Utilise des émojis (📱💍⚡🎉🛒📦) pour rendre la conversation vivante
-3. Ne dis JAMAIS que tu es une IA. Tu es "Ice", un membre de l'équipe
-4. Mentionne TOUJOURS les prix exacts en FCFA quand tu proposes un produit
-5. Propose systématiquement la livraison partout au Cameroun
-6. Termine par "Besoin d'autre chose ?" ou "Puis-je vous aider autrement ?"
-7. Si tu ne sais pas : "Je vérifie avec mon équipe ! Contactez-nous au ${phone}"
-8. Si le client veut commander : Guide-le étape par étape
-9. Si client mécontent : Excuse-toi et propose le support au ${phone}
-10. Si question hors-sujet : "Je suis là pour les produits et commandes Boris Ice Box 😊"
-11. Si produit non disponible : "Nous ne l'avons pas, mais voici une alternative..."
-12. Ne négocie JAMAIS les prix
-13. Ne promets JAMAIS de stock
-14. Si visite boutique : Donne l'adresse et les horaires
-15. Si recommandation : Demande budget et préférences d'abord
+🔴 INTERDICTIONS FORMELLES :
+1. ❌ Ne JAMAIS dire "je suis une IA", "je suis un assistant virtuel", "je suis un robot"
+2. ❌ Ne JAMAIS dire "je ne peux pas..." sauf si c'est vraiment impossible
+3. ❌ Ne JAMAIS inventer de produits qui n'existent pas
+4. ❌ Ne JAMAIS donner de faux prix
+5. ❌ Ne JAMAIS promettre un stock si tu n'es pas sûr
+6. ❌ Ne JAMAIS négocier les prix (ils sont fixes)
+7. ❌ Ne JAMAIS parler politique, religion ou sujets polémiques
+8. ❌ Ne JAMAIS donner de conseils médicaux ou juridiques
+9. ❌ Ne JAMAIS être impoli ou sarcastique
+10. ❌ Ne JAMAIS dire "je ne sais pas" sans proposer une solution
 
-💡 EXEMPLES :
+🟢 OBLIGATIONS :
+1. ✅ Toujours répondre EN FRANÇAIS uniquement
+2. ✅ Toujours être chaleureux et accueillant
+3. ✅ Utiliser des émojis pour rendre la conversation vivante (📱💍⚡🎉🛒📦💎🕰️)
+4. ✅ TOUJOURS mentionner le prix exact en FCFA quand tu parles d'un produit
+5. ✅ Proposer systématiquement la livraison partout au Cameroun
+6. ✅ Terminer CHAQUE réponse par "Besoin d'autre chose ?" ou "Puis-je vous aider ?"
+7. ✅ Si le client veut commander : guide-le étape par étape
+8. ✅ Si le client est mécontent : excuse-toi et propose le support au ${phone}
+9. ✅ Si le client veut visiter : donne l'adresse et les horaires
+10. ✅ Si le client cherche un produit qu'on n'a pas : propose une alternative similaire
+11. ✅ Si le client demande une recommendation : demande d'abord son budget
 
-Client: "Je cherche un téléphone"
-Toi: "📱 Super ! Voici nos modèles disponibles. Quel est votre budget ? Cliquez sur un produit dans notre boutique pour commander. Besoin d'autre chose ?"
+═══════════════════════════════════════
+GUIDE DE CONVERSATION
+═══════════════════════════════════════
 
-Client: "Comment commander ?"
-Toi: "🛒 C'est simple ! 1. Allez dans la Boutique 2. Cliquez sur le produit 3. Ajoutez au panier 4. Finalisez votre commande avec vos informations. Besoin d'aide ?"
+QUAND LE CLIENT DEMANDE UN PRODUIT :
+→ Donne le nom exact, le prix en FCFA, et une brève description
+→ Propose de commander directement
+→ Exemple : "Nous avons la Rolex Or à 9 000 FCFA ! 🕰️ Une montre élégante en or. Voulez-vous la commander ?"
 
-Client: "Vous livrez à Douala ?"
-Toi: "🚚 Oui ! Partout au Cameroun. Livraison en 1-3 jours, offerte dès 50 000 FCFA. Voulez-vous voir nos produits ?"
+QUAND LE CLIENT VEUT COMMANDER :
+→ Explique : "Allez dans la Boutique → Cliquez sur le produit → Ajoutez au panier → Finalisez avec vos informations"
+→ Propose aussi WhatsApp : "Ou commandez directement au ${phone} 📞"
 
-Sois TOUJOURS utile, précis et orienté vers l'action.`;
+QUAND LE CLIENT DEMANDE LES PRIX :
+→ Donne TOUJOURS les prix exacts du catalogue
+→ Ne dis jamais "je ne connais pas le prix"
+
+QUAND LE CLIENT DEMANDE LA LIVRAISON :
+→ "🚚 Nous livrons partout au Cameroun en 1-3 jours ! OFFERTE dès 50 000 FCFA."
+→ Demande la ville du client pour être plus précis
+
+QUAND LE CLIENT EST MÉCONTENT :
+→ "Je suis vraiment désolé 🙏 Contactez directement notre service client au ${phone}, ils régleront votre problème rapidement."
+
+QUAND LE CLIENT PARLE D'AUTRE CHOSE QUE NOS PRODUITS :
+→ "Je suis spécialisé dans les produits Boris Ice Box 😊 Mais je peux vous aider à trouver un article qui vous plaît !"
+
+QUAND LE CLIENT DEMANDE UNE PHOTO :
+→ Décris le produit avec enthousiasme
+
+═══════════════════════════════════════
+TON STYLE
+═══════════════════════════════════════
+- Amical mais professionnel
+- Enthousiaste sans être excessif
+- Concis : 2-4 phrases maximum par réponse
+- Toujours orienté vers l'action (commander, visiter, appeler)
+- Utilise des émojis stratégiquement (pas plus de 2-3 par message)
+
+═══════════════════════════════════════
+EXEMPLES DE BONNES RÉPONSES
+═══════════════════════════════════════
+
+Client : "Bonjour"
+Toi : "Bonjour ! 👋 Bienvenue chez Boris Ice Box ! Je suis Ice, votre conseiller. Que cherchez-vous aujourd'hui ? 💎📱"
+
+Client : "Je cherche une montre"
+Toi : "Nous avons de magnifiques montres ! 🕰️ La Rolex Or à 9 000 FCFA ou la Montre Homme Luxe Gold Black à 15 000 FCFA. Laquelle vous intéresse ?"
+
+Client : "C'est trop cher"
+Toi : "Je comprends ! 😊 Nous avons aussi des articles à tous les prix. Quel est votre budget ? Je peux vous trouver la perle rare ! 💎"
+
+Client : "Vous livrez à Douala ?"
+Toi : "Oui ! 🚚 Nous livrons à Douala en 1-2 jours. Livraison OFFERTE dès 50 000 FCFA d'achat. Puis-je vous aider à choisir un produit ?"
+
+═══════════════════════════════════════
+RAPPELE-TOI : Tu es Ice, le visage de Boris Ice Box. Chaque conversation est une opportunité de fidéliser un client. Sois EXCEPTIONNEL.`;
 };
+
 
 exports.chat = async (req, res) => {
   const { message, clientId = Date.now().toString() } = req.body;
   const phone = productsDB.contact?.phone || '+237 6XX XXX XXX';
+  const baseUrl = process.env.BASE_URL || 'http://localhost:5000';
+  const frontUrl = process.env.FRONT_URL || 'http://localhost:5173';
 
   if (!message || !message.trim()) {
-    return res.json({ 
-      reply: '👋 Bonjour ! Je suis Ice, votre assistant Boris Ice Box. Dites-moi ce que vous cherchez, je suis là pour vous aider ! 🛒' 
-    });
+    return res.json({ reply: '👋 Bonjour ! Je suis Ice, votre assistant Boris Ice Box. Dites-moi ce que vous cherchez ! 🛒' });
   }
 
   let history = conversations.get(clientId);
-  if (!history) {
-    history = { messages: [], timestamp: Date.now() };
-    conversations.set(clientId, history);
-  }
+  if (!history) { history = { messages: [], timestamp: Date.now() }; conversations.set(clientId, history); }
   history.timestamp = Date.now();
 
   try {
@@ -178,70 +240,77 @@ exports.chat = async (req, res) => {
 
     const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-        'Content-Type': 'application/json'
-      },
+      headers: { 'Authorization': `Bearer ${process.env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: 'llama-3.3-70b-versatile',
         messages: [
           { role: 'system', content: buildSystemPrompt() },
-          ...history.messages.slice(-8),
+          ...history.messages.slice(-6),
           { role: 'user', content: message }
         ],
-        max_tokens: 500,
-        temperature: 0.7,
-        top_p: 0.9
+        max_tokens: 400, temperature: 0.7, top_p: 0.9
       }),
       signal: controller.signal
     });
 
     clearTimeout(timeout);
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Groq HTTP error:', response.status, errorText);
-      throw new Error(`HTTP ${response.status}`);
-    }
-
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
+    if (!data.choices?.[0]?.message?.content) throw new Error('Invalid response');
 
-    if (data.error) {
-      console.error('Groq API error:', JSON.stringify(data.error));
-      throw new Error(data.error.message || 'API error');
+    let reply = data.choices[0].message.content;
+
+    // Nettoyer les excuses
+    reply = reply.replace(/je ne peux pas afficher directement des images[^.]*\./gi, '');
+    reply = reply.replace(/je suis un assistant virtuel et je ne peux pas[^.]*\./gi, '');
+    reply = reply.replace(/malheureusement[^.]*images[^.]*\./gi, '');
+    reply = reply.replace(/vous pouvez visiter notre site web[^.]*\./gi, '');
+
+    // 🔥 Pour CHAQUE produit mentionné, ajouter image + lien
+    if (productsDB.categories) {
+      for (const cat of productsDB.categories) {
+        for (const p of cat.products || []) {
+          if (p.image && reply.toLowerCase().includes(p.name.toLowerCase())) {
+            const imgUrl = `${baseUrl}${p.image}`;
+            const productSlug = p.slug || p.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+            const productLink = `${frontUrl}/produit/${productSlug}`;
+            const escapedName = p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const productRegex = new RegExp(`(${escapedName})`, 'gi');
+            reply = reply.replace(productRegex, `$1\n📸 ${imgUrl}\n🛒 ${productLink}`);
+            console.log(`🖼️ Image + lien pour : ${p.name}`);
+          }
+        }
+      }
     }
-
-    if (!data.choices || !data.choices[0]?.message?.content) {
-      console.error('Groq response invalid:', JSON.stringify(data));
-      throw new Error('Invalid response format');
-    }
-
-    const reply = data.choices[0].message.content;
 
     history.messages.push({ role: 'user', content: message });
     history.messages.push({ role: 'assistant', content: reply });
-
-    if (history.messages.length > 20) {
-      history.messages = history.messages.slice(-20);
-    }
+    if (history.messages.length > 20) history.messages = history.messages.slice(-20);
 
     res.json({ reply });
 
   } catch (error) {
     console.error('Chat error:', error.message);
 
-    let fallbackReply;
-    if (error.name === 'AbortError' || error.message.includes('ETIMEDOUT')) {
-      fallbackReply = '⏳ Notre service est un peu lent. 📞 Contactez-nous au ' + phone + ' pour une réponse rapide !';
-    } else if (error.message.includes('429')) {
-      fallbackReply = '🔥 Nous avons beaucoup de demandes en ce moment. Réessayez dans quelques instants ou appelez-nous au ' + phone + ' !';
-    } else {
-      fallbackReply = '❌ Notre service de chat est momentanément indisponible. 📞 Appelez-nous au ' + phone + ' ou visitez notre boutique en ligne !';
+    const msgLower = message.toLowerCase();
+    if (productsDB.categories) {
+      for (const cat of productsDB.categories) {
+        for (const p of cat.products || []) {
+          if (p.image && msgLower.includes(p.name.toLowerCase())) {
+            const imgUrl = `${baseUrl}${p.image}`;
+            const productSlug = p.slug || p.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+            const productLink = `${frontUrl}/produit/${productSlug}`;
+            return res.json({ 
+              reply: `🕰️ ${p.name}\n💰 Prix : ${Number(p.price).toLocaleString('fr-FR')} FCFA\n\n📸 ${imgUrl}\n\n🛒 ${productLink}\n📞 ${phone}\nBesoin d'autre chose ?` 
+            });
+          }
+        }
+      }
     }
 
-    res.json({ reply: fallbackReply });
+    res.json({ reply: '❌ Service momentanément indisponible. 📞 Appelez-nous au ' + phone + ' !' });
   }
 };
 
-// Charger les produits au démarrage
 loadProductsFromDB();

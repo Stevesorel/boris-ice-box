@@ -4,9 +4,22 @@ const { Server } = require('socket.io');
 const cors       = require('cors');
 const path       = require('path');
 const db         = require('./models');
-
+const ogMiddleware = require('./middlewares/og');
 const app    = express();
 const server = http.createServer(app);  // ← CRUCIAL : utiliser http.createServer
+const helmet = require('helmet');
+
+const rateLimit = require('express-rate-limit');
+
+
+
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100,                  // 100 requêtes max
+  message: 'Trop de requêtes, réessayez plus tard.'
+});
+
+
 
 // Socket.IO
 const io = new Server(server, {
@@ -25,10 +38,13 @@ const io = new Server(server, {
 app.set('io', io);
 
 // Middleware
+app.use(ogMiddleware);
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/api/', limiter);
+app.use(helmet());
 
 // Routes
 app.use('/api/auth',       require('./routes/auth.routes'));

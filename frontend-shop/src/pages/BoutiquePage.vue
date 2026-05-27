@@ -131,7 +131,7 @@
           </div>
 
           <div v-if="loading" class="products-grid">
-            <div v-for="i in 10" :key="i" class="skeleton"></div>
+            <div v-for="i in 8" :key="i" class="skeleton"></div>
           </div>
 
           <div v-else-if="produitsFiltres.length === 0" class="empty">
@@ -238,13 +238,14 @@ watch(catId, () => {
 
 <style scoped>
 /* ============================================
-   LAYOUT - Pleine largeur
+   LAYOUT - Pleine largeur TOTALE
    ============================================ */
 .boutique {
   padding: 40px 0 80px;
   min-height: 60vh;
   background: var(--bg-primary);
   transition: background 0.3s ease;
+  width: 100%;
 }
 
 @media (min-width: 768px) {
@@ -252,13 +253,13 @@ watch(catId, () => {
 }
 
 .boutique__container {
-  max-width: 100%;
-  margin: 0 auto;
-  padding: 0 20px;
+  width: 100%;
+  margin: 0;
+  padding: 0 16px;
 }
 
 @media (min-width: 768px) {
-  .boutique__container { padding: 0 32px; }
+  .boutique__container { padding: 0 24px; }
 }
 
 /* ============================================
@@ -337,14 +338,14 @@ watch(catId, () => {
 .boutique__body {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 28px;
+  gap: 24px;
   align-items: start;
   position: relative;
 }
 
 @media (min-width: 900px) {
   .boutique__body {
-    grid-template-columns: 240px 1fr;
+    grid-template-columns: 260px 1fr;
     gap: 24px;
   }
 }
@@ -513,42 +514,66 @@ watch(catId, () => {
 /* ============================================
    PRODUCTS AREA
    ============================================ */
-.products-area__toolbar { margin-bottom: 16px; }
+.products-area__toolbar { margin-bottom: 12px; }
 .products-area__result { font-size: 13px; color: var(--text-muted); }
 
 /* ============================================
-   GRID - Ultra responsive 2 → 10 colonnes
+   GRID - Écarts réduits entre les cartes
    ============================================ */
 .products-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  gap: 8px; /* ✅ Écart réduit */
+  align-items: stretch;
 }
 
 @media (min-width: 500px) {
-  .products-grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .products-grid { 
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px; 
+  }
 }
 
 @media (min-width: 768px) {
-  .products-grid { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .products-grid { 
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px; 
+  }
 }
 
 @media (min-width: 1024px) {
-  .products-grid { grid-template-columns: repeat(5, 1fr); gap: 18px; }
+  .products-grid { 
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px; 
+  }
 }
 
 @media (min-width: 1280px) {
-  .products-grid { grid-template-columns: repeat(7, 1fr); gap: 18px; }
+  .products-grid { 
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px; 
+  }
 }
 
 @media (min-width: 1600px) {
-  .products-grid { grid-template-columns: repeat(10, 1fr); gap: 20px; }
+  .products-grid { 
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px; 
+  }
+}
+
+@media (min-width: 1920px) {
+  .products-grid { 
+    grid-template-columns: repeat(7, 1fr);
+    gap: 14px; 
+  }
 }
 
 /* ============================================
-   PRODUIT CARD OVERRIDE - Épais et dynamique
+   PRODUIT CARD - Style final optimisé
    ============================================ */
 .product-wrapper {
+  height: 100%;
   animation: cardIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
@@ -558,124 +583,166 @@ watch(catId, () => {
 }
 
 :deep(.prod-card) {
-  background: var(--surface) !important;
-  border: 2px solid var(--border) !important;
-  border-radius: 16px !important;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.06) !important;
-  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
   overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 :deep(.prod-card:hover) {
-  transform: translateY(-6px) !important;
-  box-shadow: 0 16px 36px rgba(0,0,0,0.12) !important;
-  border-color: var(--accent) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+  border-color: var(--accent);
 }
 
 :deep(.prod-img-wrap) {
-  aspect-ratio: 1/1 !important;
-  background: var(--bg-secondary) !important;
+  aspect-ratio: 1/1;
+  background: var(--bg-secondary);
+  overflow: hidden;
 }
 
 :deep(.prod-img) {
-  transition: transform 0.5s ease !important;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
 }
 
 :deep(.prod-card:hover .prod-img) {
-  transform: scale(1.06) !important;
+  transform: scale(1.04);
 }
 
 :deep(.prod-info) {
-  padding: 14px 16px 16px !important;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 10px 6px;
 }
 
-:deep(.prod-nom) {
-  font-size: 15px !important;
-  font-weight: 700 !important;
-  color: var(--text-primary) !important;
-  line-height: 1.3 !important;
-  margin-bottom: 4px !important;
-}
-
+/* ✅ Catégorie - discrète en haut */
 :deep(.prod-cat) {
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
-  color: var(--accent) !important;
-  margin-bottom: 4px !important;
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 6px;
+  opacity: 0.8;
 }
 
-:deep(.prod-marque) {
-  font-size: 12px !important;
-  color: var(--text-muted) !important;
-  margin-bottom: 10px !important;
+/* ✅ PRIX - Bien visible, bonne taille */
+:deep(.prod-prix-wrap) {
+  margin-bottom: 8px;
 }
 
 :deep(.prod-prix) {
-  font-size: 18px !important;
-  font-weight: 800 !important;
-  color: var(--text-primary) !important;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
+:deep(.prod-prix-actuel) {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  letter-spacing: -0.01em;
+}
+
+:deep(.prod-prix-ancien) {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-decoration: line-through;
+  font-weight: 400;
+}
+
+:deep(.prod-prix-reduction) {
+  font-size: 10px;
+  font-weight: 600;
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* ✅ Nom du produit */
+:deep(.prod-nom) {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.4;
+  margin-bottom: 4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ✅ Marque */
+:deep(.prod-marque) {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 400;
+  margin-bottom: auto;
+  opacity: 0.7;
+}
+
+/* ✅ Footer avec bouton panier EN BAS */
 :deep(.prod-footer) {
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: center !important;
-  margin-top: 10px !important;
+  padding: 8px 10px 10px;
+  margin-top: auto;
+  display: flex;
+  justify-content: center;
 }
 
+/* ✅ Bouton +Panier - 90% largeur */
 :deep(.btn-add) {
-  background: var(--accent) !important;
-  color: #fff !important;
-  padding: 8px 16px !important;
-  border-radius: 999px !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  border: none !important;
-  cursor: pointer !important;
-  transition: all 0.25s ease !important;
-  box-shadow: 0 4px 12px rgba(59,130,246,0.25) !important;
+  width: 90%; /* ✅ 90% de la largeur de la carte */
+  background: var(--accent);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 :deep(.btn-add:hover) {
-  background: var(--accent-hover) !important;
-  transform: scale(1.06) !important;
-  box-shadow: 0 6px 18px rgba(59,130,246,0.35) !important;
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(59,130,246,0.2);
 }
 
+:deep(.btn-add:active) {
+  transform: translateY(0);
+}
+
+/* ✅ Cache le bouton panier rapide */
 :deep(.btn-cart-quick) {
-  width: 36px !important;
-  height: 36px !important;
-  border-radius: 50% !important;
-  background: var(--surface) !important;
-  border: 2px solid var(--border) !important;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;
-  transition: all 0.3s ease !important;
-}
-
-:deep(.btn-cart-quick:hover) {
-  background: var(--accent) !important;
-  color: #fff !important;
-  border-color: var(--accent) !important;
-  transform: scale(1.1) !important;
-}
-
-/* Compact sur très grands écrans */
-@media (min-width: 1280px) {
-  :deep(.prod-info) { padding: 10px 12px 12px !important; }
-  :deep(.prod-nom) { font-size: 13px !important; }
-  :deep(.prod-prix) { font-size: 15px !important; }
-  :deep(.prod-cat) { font-size: 9px !important; }
-  :deep(.prod-marque) { font-size: 10px !important; }
-  :deep(.btn-add) { padding: 6px 12px !important; font-size: 11px !important; }
-  :deep(.btn-cart-quick) { width: 30px !important; height: 30px !important; }
+  display: none;
 }
 
 /* ============================================
    EMPTY STATE
    ============================================ */
-.empty { text-align: center; padding: 80px 24px; }
+.empty { 
+  text-align: center; 
+  padding: 80px 24px; 
+  grid-column: 1 / -1;
+}
+
 .empty__icon { font-size: 56px; display: block; margin-bottom: 16px; }
 .empty__title { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
 .empty__desc { color: var(--text-muted); margin-bottom: 24px; font-size: 14px; }
@@ -690,11 +757,11 @@ watch(catId, () => {
    SKELETON
    ============================================ */
 .skeleton {
-  aspect-ratio: 1/1;
+  aspect-ratio: 3/4;
   background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--bg-tertiary) 50%, var(--bg-secondary) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
-  border-radius: 16px;
+  border-radius: 10px;
 }
 
 @keyframes shimmer {
@@ -707,11 +774,11 @@ watch(catId, () => {
    ============================================ */
 .product-list-enter-active { transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
 .product-list-leave-active { transition: all 0.3s ease; }
-.product-list-enter-from { opacity: 0; transform: translateY(24px) scale(0.92); }
+.product-list-enter-from { opacity: 0; transform: translateY(16px) scale(0.95); }
 .product-list-leave-to { opacity: 0; transform: scale(0.9); }
 
 /* ============================================
-   RESPONSIVE
+   RESPONSIVE FINAL
    ============================================ */
 @media (max-width: 899px) {
   .boutique__header {
@@ -721,6 +788,29 @@ watch(catId, () => {
     background: var(--bg-primary);
     padding: 12px 0;
     margin-bottom: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .products-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  
+  :deep(.btn-add) {
+    width: 92%;
+  }
+}
+
+@media (max-width: 380px) {
+  .products-grid {
+    grid-template-columns: 1fr;
+    max-width: 320px;
+    margin: 0 auto;
+  }
+  
+  :deep(.btn-add) {
+    width: 90%;
   }
 }
 

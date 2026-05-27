@@ -3,7 +3,7 @@ WORKDIR /app
 COPY frontend-admin/package*.json ./
 RUN npm ci
 COPY frontend-admin/ ./
-ARG VITE_API_URL=https://api.tms-final.duckdns.org
+ARG VITE_API_URL=http://localhost:5000/api
 ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 FROM nginx:alpine

@@ -115,40 +115,97 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- PRODUITS VEDETTES (5 DERNIERS) -->
+    <!-- PRODUITS VEDETTES - NOUVEAUTÉS CORRIGÉES   -->
     <!-- ========================================== -->
-    <section class="section section--products">
-      <div class="section__bg" :style="{ backgroundImage: `url(${bgProducts})` }"></div>
-      <div class="section__overlay section__overlay--lighter"></div>
-      
-      <div class="section__particles">
-        <span v-for="i in 6" :key="i" class="particle" :style="{ left: (i * 15 + Math.random() * 10) + '%', animationDelay: Math.random() * 4 + 's' }"></span>
+    <section class="nouveautes">
+      <!-- Fond décoratif -->
+      <div class="nouveautes__bg">
+        <div class="nouveautes__bg-gradient"></div>
+        <div class="nouveautes__bg-pattern"></div>
       </div>
 
-      <div class="section__container">
-        <div class="section__header">
-          <div class="section__header-left">
-            <span class="section__badge">✨ {{ $t('home.news') }}</span>
-            <h2 class="section__title">Découvrez nos dernières trouvailles</h2>
+      <!-- Particules animées -->
+      <div class="nouveautes__particles">
+        <span v-for="i in 10" :key="i" class="nouveautes__particle" :style="{ 
+          left: (i * 9 + Math.random() * 8) + '%', 
+          animationDelay: Math.random() * 6 + 's',
+          animationDuration: (7 + Math.random() * 5) + 's'
+        }"></span>
+      </div>
+
+      <div class="nouveautes__container">
+        
+        <!-- En-tête -->
+        <div class="nouveautes__header">
+          <div class="nouveautes__header-top">
+            <span class="nouveautes__badge">
+              <span class="nouveautes__badge-dot"></span>
+              ✨ Nouveautés
+            </span>
+            <span v-if="!loadingProds && produits.length" class="nouveautes__count">
+              {{ produits.length }} produit{{ produits.length > 1 ? 's' : '' }}
+            </span>
           </div>
-          <router-link to="/boutique" class="section__link">
-            {{ $t('home.seeAll') }}
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4L11 8L6 12"/></svg>
+          
+          <h2 class="nouveautes__title">
+            Fraîchement arrivés,<br>
+            <span class="nouveautes__title-highlight">rien que pour vous</span>
+          </h2>
+          
+          <p class="nouveautes__desc">
+            Découvrez nos dernières pépites sélectionnées avec soin.
+          </p>
+
+          <router-link to="/boutique" class="nouveautes__link">
+            <span>Voir toutes les nouveautés</span>
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9H15M11 5L15 9L11 13"/>
+            </svg>
           </router-link>
         </div>
 
-        <div v-if="loadingProds" class="products-grid">
-          <div v-for="i in 5" :key="i" class="skeleton skeleton--prod">
-            <div class="skeleton__shine"></div>
+        <!-- Skeleton loading -->
+        <div v-if="loadingProds" class="nouveautes__grid">
+          <div v-for="i in 5" :key="i" class="nouveautes__skeleton">
+            <div class="nouveautes__skeleton-img"></div>
+            <div class="nouveautes__skeleton-body">
+              <div class="nouveautes__skeleton-line nouveautes__skeleton-line--short"></div>
+              <div class="nouveautes__skeleton-line"></div>
+              <div class="nouveautes__skeleton-line nouveautes__skeleton-line--medium"></div>
+            </div>
           </div>
         </div>
-        <div v-else class="products-grid">
-          <TransitionGroup name="products-list">
-            <div v-for="p in produits" :key="p.id" class="product-wrapper">
+
+        <!-- Grille produits -->
+        <div v-else-if="produits.length" class="nouveautes__grid">
+          <TransitionGroup name="nouveautes-list">
+            <div 
+              v-for="(p, index) in produits" 
+              :key="p.id" 
+              class="nouveautes__item"
+              :style="{ animationDelay: index * 0.1 + 's' }"
+            >
+              <span class="nouveautes__item-badge">
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M5 0L6 3.5L9.5 4.5L6 5.5L5 9L4 5.5L0.5 4.5L4 3.5Z"/></svg>
+                Nouveau
+              </span>
               <ProduitCard :produit="p" />
             </div>
           </TransitionGroup>
         </div>
+
+        <!-- État vide -->
+        <div v-else class="nouveautes__empty">
+          <div class="nouveautes__empty-icon">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <rect x="6" y="6" width="36" height="36" rx="6"/>
+              <path d="M15 21L21 27L33 15"/>
+            </svg>
+          </div>
+          <h3 class="nouveautes__empty-title">Aucune nouveauté pour le moment</h3>
+          <p class="nouveautes__empty-desc">Revenez bientôt, nous ajoutons régulièrement de nouveaux produits !</p>
+        </div>
+
       </div>
     </section>
 
@@ -312,7 +369,7 @@ const loadData = async () => {
       api.get('/produits')
     ])
     categories.value = cats.data.filter(c => c.actif).slice(0, 8)
-    // 🔥 Trier par date décroissante et prendre les 5 plus récents
+    // Trier par date décroissante et prendre les 5 plus récents
     produits.value = prods.data.produits
       .filter(p => p.actif)
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -435,7 +492,7 @@ onUnmounted(() => { pauseAutoplay() })
 :global(:root:not(.dark)) .hero__card-info span { color: #6b7280; }
 
 /* ============================================
-   SECTIONS
+   SECTIONS COMMUNES
    ============================================ */
 .section { position: relative; padding: 60px 0; overflow: hidden; }
 @media (min-width: 768px) { .section { padding: 70px 0; } }
@@ -490,7 +547,7 @@ onUnmounted(() => { pauseAutoplay() })
 .category-card__name { text-align: center; font-size: 14px; }
 
 /* ============================================
-   PRODUITS
+   PRODUITS (ANCIENNE SECTION - GARDÉE POUR COMPATIBILITÉ)
    ============================================ */
 .products-grid { display: grid; grid-template-columns: repeat(1, 1fr); gap: 20px; }
 @media (min-width: 500px) { .products-grid { grid-template-columns: repeat(2, 1fr); gap: 24px; } }
@@ -501,6 +558,397 @@ onUnmounted(() => { pauseAutoplay() })
 .products-list-leave-active { transition: all 0.3s ease; }
 .products-list-enter-from { opacity: 0; transform: translateY(20px) scale(0.95); }
 .products-list-leave-to { opacity: 0; transform: scale(0.9); }
+
+/* ============================================
+   NOUVEAUTÉS - CORRIGÉ - TAILLES UNIFORMES
+   ============================================ */
+.nouveautes {
+  position: relative;
+  padding: 80px 0 100px;
+  overflow: hidden;
+  background: var(--bg-primary);
+}
+
+@media (min-width: 768px) {
+  .nouveautes { padding: 100px 0 120px; }
+}
+
+/* Fond décoratif */
+.nouveautes__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.nouveautes__bg-gradient {
+  position: absolute;
+  inset: 0;
+  background: 
+    radial-gradient(ellipse at 20% 20%, rgba(59,130,246,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(147,51,234,0.03) 0%, transparent 50%);
+}
+
+:global(.dark) .nouveautes__bg-gradient {
+  background: 
+    radial-gradient(ellipse at 20% 20%, rgba(59,130,246,0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(147,51,234,0.06) 0%, transparent 50%);
+}
+
+.nouveautes__bg-pattern {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 1px 1px, rgba(0,0,0,0.02) 1px, transparent 0);
+  background-size: 32px 32px;
+}
+
+:global(.dark) .nouveautes__bg-pattern {
+  background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.02) 1px, transparent 0);
+}
+
+/* Particules */
+.nouveautes__particles {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.nouveautes__particle {
+  position: absolute;
+  bottom: -10px;
+  width: 3px;
+  height: 3px;
+  background: var(--accent);
+  border-radius: 50%;
+  opacity: 0.1;
+  animation: nouveautesFloat 8s ease-in-out infinite;
+}
+
+@keyframes nouveautesFloat {
+  0% { transform: translateY(0) scale(1); opacity: 0; }
+  10% { opacity: 0.12; }
+  90% { opacity: 0.12; }
+  100% { transform: translateY(-500px) scale(0); opacity: 0; }
+}
+
+/* Container */
+.nouveautes__container {
+  position: relative;
+  z-index: 2;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+@media (min-width: 768px) {
+  .nouveautes__container { padding: 0 32px; }
+}
+
+/* Header */
+.nouveautes__header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.nouveautes__header-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.nouveautes__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  background: rgba(59,130,246,0.08);
+  color: var(--accent);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border: 1px solid rgba(59,130,246,0.12);
+}
+
+.nouveautes__badge-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: dotPulse 2s ease-in-out infinite;
+}
+
+@keyframes dotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.6); }
+}
+
+.nouveautes__count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 4px 12px;
+  background: var(--bg-secondary);
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.nouveautes__title {
+  font-size: clamp(28px, 3.5vw, 42px);
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin-bottom: 12px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.nouveautes__title-highlight {
+  background: linear-gradient(135deg, var(--accent) 0%, #8b5cf6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.nouveautes__desc {
+  font-size: 15px;
+  color: var(--text-muted);
+  margin-bottom: 24px;
+}
+
+.nouveautes__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  transition: all 0.3s ease;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 2px solid var(--accent);
+}
+
+.nouveautes__link:hover {
+  background: var(--accent);
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(59,130,246,0.25);
+}
+
+.nouveautes__link:hover svg {
+  transform: translateX(4px);
+  transition: transform 0.3s ease;
+}
+
+/* ============================================
+   GRILLE NOUVEAUTÉS - TAILLES 100% UNIFORMES
+   ============================================ */
+.nouveautes__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  align-items: stretch; /* ✅ FORCE LA MÊME HAUTEUR */
+}
+
+@media (min-width: 640px) {
+  .nouveautes__grid { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+}
+
+@media (min-width: 900px) {
+  .nouveautes__grid { grid-template-columns: repeat(4, 1fr); gap: 24px; }
+}
+
+@media (min-width: 1200px) {
+  .nouveautes__grid { grid-template-columns: repeat(5, 1fr); gap: 24px; }
+}
+
+/* ============================================
+   ITEM NOUVEAUTÉ - 100% HAUTEUR UNIFORME
+   ============================================ */
+.nouveautes__item {
+  position: relative;
+  height: 100%; /* ✅ PREND TOUTE LA HAUTEUR */
+  display: flex; /* ✅ FLEX POUR QUE LA CARTE REMPLISSE */
+  animation: itemIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes itemIn {
+  from { opacity: 0; transform: translateY(30px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ✅ LA CARTE PRODUIT DOIT REMPLIR TOUT L'ESPACE */
+.nouveautes__item :deep(.prod-card) {
+  width: 100%;
+  height: 100%;
+}
+
+/* Badge Nouveau */
+.nouveautes__item-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  box-shadow: 0 3px 10px rgba(16,185,129,0.3);
+  animation: badgeIn 0.4s ease 0.3s both;
+  pointer-events: none;
+}
+
+@keyframes badgeIn {
+  from { opacity: 0; transform: scale(0) rotate(-90deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+.nouveautes__item-badge svg {
+  animation: starSpin 4s linear infinite;
+}
+
+@keyframes starSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ============================================
+   TRANSITIONS NOUVEAUTÉS
+   ============================================ */
+.nouveautes-list-enter-active {
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nouveautes-list-leave-active {
+  transition: all 0.3s ease;
+}
+
+.nouveautes-list-enter-from {
+  opacity: 0;
+  transform: translateY(30px) scale(0.95);
+}
+
+.nouveautes-list-leave-to {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+.nouveautes-list-move {
+  transition: transform 0.5s ease;
+}
+
+/* ============================================
+   SKELETON NOUVEAUTÉS
+   ============================================ */
+.nouveautes__skeleton {
+  background: var(--surface);
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  height: 100%;
+}
+
+.nouveautes__skeleton-img {
+  aspect-ratio: 1/1;
+  background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--bg-tertiary) 50%, var(--bg-secondary) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+
+.nouveautes__skeleton-body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nouveautes__skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--bg-tertiary) 50%, var(--bg-secondary) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+
+.nouveautes__skeleton-line--short { width: 40%; }
+.nouveautes__skeleton-line--medium { width: 70%; }
+
+/* ============================================
+   ÉTAT VIDE NOUVEAUTÉS
+   ============================================ */
+.nouveautes__empty {
+  text-align: center;
+  padding: 60px 24px;
+}
+
+.nouveautes__empty-icon {
+  color: var(--text-muted);
+  margin-bottom: 16px;
+  opacity: 0.4;
+}
+
+.nouveautes__empty-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.nouveautes__empty-desc {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* ============================================
+   SKELETONS COMMUNS
+   ============================================ */
+.skeleton { 
+  position: relative; 
+  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.04) 75%); 
+  background-size: 200% 100%; 
+  animation: shimmer 1.5s ease-in-out infinite; 
+  border-radius: 16px; 
+  overflow: hidden; 
+}
+
+:global(:root:not(.dark)) .skeleton { 
+  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%); 
+}
+
+.skeleton__shine { 
+  position: absolute; 
+  inset: 0; 
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent); 
+  animation: shine 2s ease-in-out infinite; 
+}
+
+@keyframes shine { 
+  0% { transform: translateX(-100%); } 
+  100% { transform: translateX(100%); } 
+}
+
+@keyframes shimmer { 
+  0% { background-position: 200% 0; } 
+  100% { background-position: -200% 0; } 
+}
+
+.skeleton--cat  { height: 100px; }
+.skeleton--prod { height: 300px; }
 
 /* ============================================
    FEATURES
@@ -530,24 +978,13 @@ onUnmounted(() => { pauseAutoplay() })
 .feature:hover .feature__hover-line { width: 60%; }
 
 /* ============================================
-   SKELETONS
-   ============================================ */
-.skeleton { position: relative; background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.04) 75%); background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; border-radius: 16px; overflow: hidden; }
-:global(:root:not(.dark)) .skeleton { background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%); }
-.skeleton__shine { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent); animation: shine 2s ease-in-out infinite; }
-@keyframes shine { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
-.skeleton--cat  { height: 100px; }
-.skeleton--prod { height: 300px; }
-
-/* ============================================
-   ANIMATIONS
+   ANIMATIONS GLOBALES
    ============================================ */
 @keyframes pulse { 0%,100%{transform:scale(1);opacity:0.5} 50%{transform:scale(1.04);opacity:0.7} }
 @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
-@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
 
 /* ============================================
-   RESPONSIVE
+   RESPONSIVE GLOBAL
    ============================================ */
 @media (max-width: 480px) {
   .hero { min-height: 440px; }
@@ -568,10 +1005,33 @@ onUnmounted(() => { pauseAutoplay() })
   .feature__icon { font-size: 26px; }
   .feature__title { font-size: 15px; }
   .feature__desc { font-size: 12px; }
+  
+  /* Nouveautés responsive */
+  .nouveautes { padding: 56px 0 72px; }
+  .nouveautes__header { margin-bottom: 32px; }
+  .nouveautes__title { font-size: 26px; }
+  .nouveautes__grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .nouveautes__item-badge { top: 6px; right: 6px; padding: 3px 7px; font-size: 9px; }
+  .nouveautes__skeleton-body { padding: 10px 12px 12px; }
+}
+
+@media (max-width: 380px) {
+  .nouveautes__grid {
+    grid-template-columns: 1fr;
+    max-width: 300px;
+    margin: 0 auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero__carousel-track, .hero__arrow, .hero__btn, .category-card, .feature, .hero__card { transition: none !important; }
   .hero__shape, .hero__card-emoji { animation: none !important; }
+  .nouveautes__item,
+  .nouveautes__item-badge,
+  .nouveautes-list-enter-active,
+  .nouveautes__particle {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 </style>
