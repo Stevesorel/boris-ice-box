@@ -24,7 +24,7 @@ db.ProduitImage   = require('./produitImage')(sequelize, DataTypes);
 db.ZoneLivraison  = require('./zoneLivraison')(sequelize, DataTypes);
 db.Commande       = require('./commande')(sequelize, DataTypes);
 db.CommandeDetail = require('./commandeDetail')(sequelize, DataTypes);
-
+db.WhatsappCommande = require('./whatsappCommande')(sequelize, DataTypes);
 Object.keys(db).forEach(m => {
   if (db[m].associate) db[m].associate(db);
 });

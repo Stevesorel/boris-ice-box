@@ -18,7 +18,7 @@ const ogMiddleware = async (req, res, next) => {
       });
 
       if (produit) {
-        const baseUrl = process.env.BASE_URL || 'https://tms-final.duckdns.org';
+        const baseUrl = 'https://borisicebox.com';
         const imageUrl = produit.image_principale
           ? `${baseUrl}${produit.image_principale}`
           : `${baseUrl}/images/og-default.jpg`;

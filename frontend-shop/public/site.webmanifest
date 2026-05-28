@@ -1,0 +1,17 @@
+{
+  "name": "Boris IceBox",
+  "short_name": "IceBox",
+  "description": "Boutique en ligne au Cameroun , Vente de Montres, Bijoux , Telephones et Accessoires de qualité supérieure",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3b82f6",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
+

@@ -55,7 +55,7 @@ app.use('/api/zones',      require('./routes/zone.routes'));
 app.use('/api/tracking',   require('./routes/tracking.routes'));
 app.use('/api/dashboard',  require('./routes/dashboard.routes'));
 app.use('/api/chat', require('./routes/chat.routes'));
-
+app.use('/api/whatsapp-commandes', require('./routes/whatsapp.routes'));
 // Socket.IO events
 io.on('connection', (socket) => {
   console.log(`🔌 Client connecté : ${socket.id}`);

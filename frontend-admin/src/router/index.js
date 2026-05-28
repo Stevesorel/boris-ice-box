@@ -14,6 +14,7 @@ const routes = [
       { path: 'produits',  component: () => import('../pages/admin/ProduitsPage.vue') },
       { path: 'commandes', component: () => import('../pages/admin/CommandesPage.vue') },
       { path: 'zones',     component: () => import('../pages/admin/ZonesPage.vue') },
+      { path: 'whatsapp', component: () => import('../pages/admin/WhatsappCommandesPage.vue') }
     ]
   },
   { path: '/:pathMatch(.*)*', redirect: '/' }
